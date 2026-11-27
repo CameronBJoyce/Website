@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAVL — Blue Ridge Departure Ledger</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="topo-backdrop" aria-hidden="true"></div>
+
+  <main class="page-frame">
+    <!-- Mountain-Themed Station Masthead -->
+    <header class="ridge-masthead">
+      <svg class="ridge-art" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="skyWash" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#DCE6E4" />
+            <stop offset="55%" stop-color="#EAECE6" />
+            <stop offset="100%" stop-color="#F6F2E8" />
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="220" fill="url(#skyWash)" />
+
+        <!-- Topographic contour arcs -->
+        <path d="M-40,78 Q220,38 510,74 T1240,62" fill="none" stroke="#8FA8A1" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.55" />
+        <path d="M-40,104 Q280,62 620,96 T1240,88" fill="none" stroke="#8FA8A1" stroke-width="0.8" opacity="0.4" />
+
+        <!-- Distant hazy Blue Ridge crest -->
+        <path d="M0,220 L0,132 L78,108 L152,124 L248,88 L338,116 L438,94 L545,122 L642,84 L748,112 L862,76 L972,108 L1085,86 L1200,115 L1200,220 Z" fill="#B8C8C4" opacity="0.72" />
+        <!-- Mid-distance Pisgah ridge -->
+        <path d="M0,220 L0,154 L94,132 L188,148 L296,112 L404,142 L512,118 L615,146 L724,108 L838,136 L945,116 L1056,140 L1145,122 L1200,134 L1200,220 Z" fill="#6F8C84" opacity="0.78" />
+        <!-- Closer spruce slope -->
+        <path d="M0,220 L0,174 L118,154 L224,170 L345,138 L468,168 L584,146 L702,172 L818,144 L938,170 L1068,148 L1200,166 L1200,220 Z" fill="#3B5C50" opacity="0.88" />
+        <!-- Foreground timberline -->
+        <path d="M0,220 L0,192 L160,178 L310,194 L490,176 L670,196 L870,178 L1040,194 L1200,180 L1200,220 Z" fill="#1F362D" />
+
+        <!-- Climbing departure path & aircraft silhouette over the ridge -->
+        <path d="M180,176 Q330,135 510,72" fill="none" stroke="#A44D12" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.85" />
+        <g transform="translate(514, 68) rotate(-18)">
+          <path d="M-10,0 L4,-2.2 L10,-8 L12.5,-8 L9.5,-1.8 L16,-1.5 L19,-4.5 L20.8,-4.5 L19.2,0 L20.8,4.5 L19,4.5 L16,1.5 L9.5,1.8 L12.5,8 L10,8 L4,2.2 Z" fill="#1B2822" />
+        </g>
+      </svg>
+
+      <div class="masthead-overlay">
+        <div class="station-meta">
+          <div class="station-stamp">
+            <span class="icao-badge" id="station-code">KAVL</span>
+            <span class="coord-text" id="station-coords">35.4362° N · 82.5418° W · 2,165 FT MSL</span>
+          </div>
+          <h1 class="station-title" id="station-title">Asheville Regional Airport — Departure Ledger</h1>
+          <p class="station-subtitle" id="station-region">Blue Ridge Basin · Western North Carolina</p>
+        </div>
+
+        <div class="feed-status-block">
+          <div class="status-tag" id="feed-status-tag">
+            <span class="beacon-ring" id="feed-beacon"></span>
+            <span id="feed-status-text">CONNECTING</span>
+          </div>
+          <div class="updated-meta" id="feed-updated">Polling KAVL arrivals &amp; departures</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Summary Ledger Strip -->
+    <section class="ledger-summary" aria-label="KAVL Traffic Summary">
+      <div class="summary-cell">
+        <div class="cell-label">Departing / Leaving Soon</div>
+        <div class="cell-value" id="kpi-takeoffs">0</div>
+        <div class="cell-detail" id="kpi-takeoff-criteria">Taking off, taxiing, or on KAVL ramp</div>
+      </div>
+      <div class="summary-cell">
+        <div class="cell-label">Arriving Soon / Total AVL</div>
+        <div class="cell-value" id="kpi-total">0 / 0</div>
+        <div class="cell-detail">Inbound approach vs. all KAVL-involved flights</div>
+      </div>
+      <div class="summary-cell">
+        <div class="cell-label">Fleet Mix (Com / Priv / Lab / Mil)</div>
+        <div class="cell-value" id="kpi-split">0 / 0 / 0 / 0</div>
+        <div class="split-meter" aria-hidden="true">
+          <div class="split-fill-com" id="split-bar-com" style="width: 25%"></div>
+          <div class="split-fill-priv" id="split-bar-priv" style="width: 25%"></div>
+          <div class="split-fill-lab" id="split-bar-lab" style="width: 25%"></div>
+          <div class="split-fill-mil" id="split-bar-mil" style="width: 25%"></div>
+        </div>
+      </div>
+      <div class="summary-cell">
+        <div class="cell-label">KAVL Fleet Value</div>
+        <div class="cell-value" id="kpi-fleet-value">$0</div>
+        <div class="cell-detail">Combined hull estimate for active AVL traffic</div>
+      </div>
+    </section>
+
+    <!-- Error / Notice Strip (hidden when feed is healthy) -->
+    <div class="feed-notice" id="feed-notice" hidden></div>
+
+    <!-- Visually Rich Departure List Ledger -->
+    <section class="ledger-panel" aria-label="Departure List">
+      <div class="ledger-toolbar">
+        <div class="toolbar-title">
+          <h2>KAVL Departures, Ramp &amp; Inbound Approaches</h2>
+          <span class="toolbar-hint" id="toolbar-hint">Filtered for aircraft departing, on-field, or arriving at Asheville · Passing overflights excluded</span>
+        </div>
+        <div class="legend-strip">
+          <span class="legend-item"><i class="swatch swatch-takeoff"></i> Taking Off</span>
+          <span class="legend-item"><i class="swatch swatch-com"></i> Commercial</span>
+          <span class="legend-item"><i class="swatch swatch-priv"></i> Private</span>
+          <span class="legend-item"><i class="swatch swatch-lab"></i> Lab</span>
+          <span class="legend-item"><i class="swatch swatch-mil"></i> Military</span>
+        </div>
+      </div>
+
+      <div class="ledger-header-row" role="row">
+        <button class="col-sort active" data-sort="status" type="button">Status <span class="sort-ind">▲</span></button>
+        <button class="col-sort" data-sort="callsign" type="button">Callsign / Tail <span class="sort-ind"></span></button>
+        <button class="col-sort" data-sort="flightClass" type="button">Category <span class="sort-ind"></span></button>
+        <button class="col-sort" data-sort="model" type="button">Aircraft Type <span class="sort-ind"></span></button>
+        <button class="col-sort" data-sort="route" type="button">Incoming City ➔ Destination <span class="sort-ind"></span></button>
+        <button class="col-sort" data-sort="hullValue" type="button">Plane Value <span class="sort-ind"></span></button>
+        <button class="col-sort" data-sort="estCost" type="button">Est. Trip Cost <span class="sort-ind"></span></button>
+        <button class="col-sort" data-sort="altFt" type="button">Altitude &amp; Ridge <span class="sort-ind"></span></button>
+        <button class="col-sort" data-sort="climbRate" type="button">Climb Rate <span class="sort-ind"></span></button>
+      </div>
+
+      <div class="ledger-rows" id="departure-rows" role="list">
+        <div class="empty-ledger">Scanning Asheville Regional Airport (KAVL) departures &amp; approaches…</div>
+      </div>
+    </section>
+
+    <footer class="ledger-footer">
+      <span>Telemetry: <code>adsb.lol</code> / <code>adsb.fi</code> · Enrichment (10m cache): <code>adsbdb.com</code> / <code>hexdb.io</code></span>
+      <span>Editable settings, KAVL filter thresholds &amp; valuations in <code>config.js</code></span>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
