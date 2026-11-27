@@ -35,15 +35,90 @@
   }
 
   const CLASS_DEFAULTS = {
-    "Narrowbody Commercial": { hullValue: 48000000, hourlyRate: 13500, cruiseKts: 450 },
-    "Regional Jet": { hullValue: 22000000, hourlyRate: 7400, cruiseKts: 425 },
-    "Heavy Business Jet": { hullValue: 30000000, hourlyRate: 11000, cruiseKts: 475 },
-    "Midsize Business Jet": { hullValue: 14000000, hourlyRate: 6200, cruiseKts: 445 },
-    "Light Business Jet": { hullValue: 6200000, hourlyRate: 4400, cruiseKts: 400 },
-    "Turboprop": { hullValue: 3900000, hourlyRate: 2850, cruiseKts: 270 },
-    "General Aviation Piston": { hullValue: 650000, hourlyRate: 720, cruiseKts: 155 },
+    "Narrowbody Commercial": { hullValue: 24000000, hourlyRate: 12500, cruiseKts: 450 },
+    "Regional Jet": { hullValue: 13500000, hourlyRate: 7000, cruiseKts: 425 },
+    "Heavy Business Jet": { hullValue: 22000000, hourlyRate: 10500, cruiseKts: 475 },
+    "Midsize Business Jet": { hullValue: 11500000, hourlyRate: 6000, cruiseKts: 445 },
+    "Light Business Jet": { hullValue: 5500000, hourlyRate: 4200, cruiseKts: 400 },
+    "Turboprop": { hullValue: 3600000, hourlyRate: 2650, cruiseKts: 270 },
+    "General Aviation Piston": { hullValue: 320000, hourlyRate: 275, cruiseKts: 150 },
     "Military Transport / Patrol": { hullValue: 85000000, hourlyRate: 14500, cruiseKts: 400 },
     "Military Tactical / Trainer": { hullValue: 28000000, hourlyRate: 9500, cruiseKts: 350 },
+  };
+
+  // Fallback city names & coordinates for IATA/ICAO codes when upstream route lookup omits them
+  const AIRPORT_DIRECTORY = {
+    AVL: ["Asheville", 35.4362, -82.5418],
+    KAVL: ["Asheville", 35.4362, -82.5418],
+    ATL: ["Atlanta", 33.6407, -84.4277],
+    CLT: ["Charlotte", 35.214, -80.9431],
+    ORD: ["Chicago O'Hare", 41.9742, -87.9073],
+    MDW: ["Chicago Midway", 41.7868, -87.7522],
+    DCA: ["Washington National", 38.8512, -77.0402],
+    IAD: ["Washington Dulles", 38.9531, -77.4565],
+    BWI: ["Baltimore", 39.1774, -76.6684],
+    EWR: ["Newark", 40.6895, -74.1745],
+    LGA: ["New York LaGuardia", 40.7769, -73.874],
+    JFK: ["New York JFK", 40.6413, -73.7781],
+    BOS: ["Boston", 42.3656, -71.0096],
+    PHL: ["Philadelphia", 39.8744, -75.2424],
+    PIT: ["Pittsburgh", 40.4915, -80.2329],
+    DFW: ["Dallas / Fort Worth", 32.8998, -97.0403],
+    DAL: ["Dallas Love", 32.8471, -96.8518],
+    IAH: ["Houston", 29.9902, -95.3368],
+    HOU: ["Houston Hobby", 29.6454, -95.2789],
+    AUS: ["Austin", 30.1975, -97.6664],
+    DEN: ["Denver", 39.8561, -104.6737],
+    MSP: ["Minneapolis", 44.8848, -93.2223],
+    DTW: ["Detroit", 42.2162, -83.3554],
+    CVG: ["Cincinnati", 39.0488, -84.6678],
+    IND: ["Indianapolis", 39.7173, -86.2944],
+    STL: ["St. Louis", 38.7487, -90.37],
+    MCI: ["Kansas City", 39.2976, -94.7139],
+    BNA: ["Nashville", 36.1263, -86.6774],
+    MEM: ["Memphis", 35.0421, -89.9792],
+    TYS: ["Knoxville", 35.811, -83.994],
+    BHM: ["Birmingham", 33.5629, -86.7535],
+    MSY: ["New Orleans", 29.9934, -90.258],
+    LAS: ["Las Vegas", 36.084, -115.1537],
+    PHX: ["Phoenix", 33.4373, -112.0078],
+    LAX: ["Los Angeles", 33.9416, -118.4085],
+    SFO: ["San Francisco", 37.6213, -122.379],
+    SEA: ["Seattle", 47.4502, -122.3088],
+    FLL: ["Fort Lauderdale", 26.0726, -80.1527],
+    MIA: ["Miami", 25.7959, -80.287],
+    SFB: ["Orlando / Sanford", 28.7776, -81.2375],
+    MCO: ["Orlando", 28.4312, -81.3081],
+    PIE: ["St. Petersburg / Clearwater", 27.9102, -82.6874],
+    TPA: ["Tampa", 27.9755, -82.5332],
+    PGD: ["Punta Gorda", 26.9202, -81.9905],
+    SRQ: ["Sarasota", 27.3954, -82.5544],
+    PBI: ["West Palm Beach", 26.6832, -80.0956],
+    JAX: ["Jacksonville", 30.4941, -81.6879],
+    EYW: ["Key West", 24.5561, -81.7596],
+    VPS: ["Destin / Fort Walton", 30.4832, -86.5254],
+    SAV: ["Savannah", 32.1276, -81.2021],
+    CHS: ["Charleston", 32.8986, -80.0405],
+    MYR: ["Myrtle Beach", 33.6797, -78.9283],
+    CAE: ["Columbia", 33.9388, -81.1195],
+    GSP: ["Greenville-Spartanburg", 34.8957, -82.2189],
+    RDU: ["Raleigh-Durham", 35.8801, -78.788],
+    GSO: ["Greensboro", 36.0978, -79.9373],
+    HKY: ["Hickory", 35.7411, -81.3895],
+    RIC: ["Richmond", 37.5052, -77.3197],
+    ORF: ["Norfolk", 36.8946, -76.2012],
+    TUL: ["Tulsa", 36.1984, -95.8881],
+    OKC: ["Oklahoma City", 35.3931, -97.6007],
+    SDF: ["Louisville", 38.1741, -85.7365],
+    LEX: ["Lexington", 38.0365, -84.6059],
+    PDK: ["Atlanta Peachtree", 33.8756, -84.302],
+    TEB: ["Teterboro", 40.8501, -74.0608],
+    HPN: ["White Plains", 41.067, -73.7076],
+    VNY: ["Van Nuys", 34.2098, -118.4899],
+    SDL: ["Scottsdale", 33.6229, -111.9105],
+    APF: ["Naples", 26.1526, -81.7753],
+    BCT: ["Boca Raton", 26.3785, -80.1077],
+    OPF: ["Miami Opa-locka", 25.907, -80.2784],
   };
 
   let sortState = {
@@ -380,7 +455,7 @@
           status: isMoving ? "Taxiing In" : "Arrived · KAVL",
           isTakeoff: false,
           isLeavingSoon: false,
-          isArrivingSoon: true,
+          isArrivingSoon: isMoving,
           priority: 2,
           role: "arrival",
           staleRoute: false,
@@ -408,7 +483,10 @@
       climbRate > s.takeoffMinClimbFpm &&
       (filedFromAvl || (!filedOtherPair && headingAwayFromAvl) || (distNm <= 6 && headingAwayFromAvl));
 
-    if (isClimbingLocal || (filedFromAvl && !isGround && (climbRate === null || climbRate >= -100))) {
+    if (
+      isClimbingLocal ||
+      (filedFromAvl && !filedToAvl && !isGround && (climbRate === null || climbRate >= -400 || headingAwayFromAvl))
+    ) {
       const activelyTakingOff =
         distNm !== null &&
         distNm <= s.takeoffMaxRadiusNm &&
@@ -581,16 +659,33 @@
     return `${base}${path}?${params.toString()}`;
   }
 
-  async function fetchWithTimeout(url, timeoutMs = CFG.polling.fetchTimeoutMs || 6500) {
+  async function fetchWithTimeout(url, timeoutMs = CFG.polling.fetchTimeoutMs || 6500, externalSignal = null) {
     if (typeof AbortController === "undefined") {
       return fetch(url);
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        clearTimeout(timer);
+        controller.abort();
+      } else {
+        externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+      }
+    }
     try {
       return await fetch(url, { signal: controller.signal });
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error(`Timed out after ${Math.round(timeoutMs / 1000)}s`);
+      }
+      throw err;
     } finally {
       clearTimeout(timer);
+      if (externalSignal) {
+        externalSignal.removeEventListener("abort", onExternalAbort);
+      }
     }
   }
 
@@ -651,7 +746,7 @@
     persistEnrichCache();
   }
 
-  async function enrichAircraft(hexCode, callsign) {
+  async function enrichAircraft(hexCode, callsign, skipRoute = false) {
     const hex = (hexCode || "").trim().toUpperCase();
     const cs = (callsign || "").trim().toUpperCase();
     const empty = {
@@ -683,8 +778,9 @@
           lat: String(CFG.airport.lat),
           lon: String(CFG.airport.lon),
         });
+        if (skipRoute) params.set("skipRoute", "1");
         const url = buildProxyUrl(proxyBase, CFG.polling.enrichProxyPath, params);
-        const resp = await fetchWithTimeout(url);
+        const resp = await withUpstreamLimit(() => fetchWithTimeout(url));
         lastStatus = resp.status;
         if (!resp.ok) {
           if (resp.status === 404) {
@@ -836,8 +932,8 @@
     return candidates;
   }
 
-  async function fetchAdsbPayload(url) {
-    const resp = await fetchWithTimeout(url);
+  async function fetchAdsbPayload(url, signal = null) {
+    const resp = await fetchWithTimeout(url, CFG.polling.fetchTimeoutMs || 6500, signal);
     if (!resp.ok) {
       const errBody = await resp.json().catch(() => null);
       const detail = errBody && errBody.error ? errBody.error : `HTTP ${resp.status}`;
@@ -853,6 +949,41 @@
       throw new Error("Unexpected response payload from ADS-B feed.");
     }
     return { list, source: payload.source || "" };
+  }
+
+  function raceFirstValidCandidate(candidates) {
+    return new Promise((resolve, reject) => {
+      if (!candidates.length) {
+        reject(new Error("No telemetry endpoints configured."));
+        return;
+      }
+      const groupController = typeof AbortController !== "undefined" ? new AbortController() : null;
+      let pending = candidates.length;
+      let settled = false;
+      let lastErr = new Error("All telemetry relays failed or timed out");
+
+      for (const candidate of candidates) {
+        fetchAdsbPayload(candidate.url, groupController ? groupController.signal : null)
+          .then((res) => {
+            if (settled) return;
+            settled = true;
+            if (groupController) groupController.abort();
+            resolve({ candidate, res });
+          })
+          .catch((err) => {
+            if (settled) return;
+            if (err && !String(err.message || "").includes("Timed out")) {
+              lastErr = err;
+            } else if (!lastErr || String(lastErr.message || "").includes("Timed out")) {
+              lastErr = err;
+            }
+            pending--;
+            if (pending === 0) {
+              reject(lastErr);
+            }
+          });
+      }
+    });
   }
 
   async function fetchLiveAdsb() {
@@ -878,21 +1009,30 @@
     }
 
     const candidates = buildStaticFeedCandidates();
-    let lastErr = new Error("No telemetry endpoints configured.");
-    for (const candidate of candidates) {
-      try {
-        const res = await fetchAdsbPayload(candidate.url);
-        lastWorkingCandidateKey = candidate.key;
-        lastFeedSource = candidate.source;
-        return res.list;
-      } catch (err) {
-        if (lastWorkingCandidateKey === candidate.key) {
+    if (lastWorkingCandidateKey) {
+      const cached = candidates.find((c) => c.key === lastWorkingCandidateKey);
+      if (cached) {
+        try {
+          const res = await fetchAdsbPayload(cached.url);
+          lastFeedSource = cached.source;
+          return res.list;
+        } catch {
           lastWorkingCandidateKey = null;
         }
-        lastErr = err;
       }
     }
-    throw lastErr;
+
+    const { candidate, res } = await raceFirstValidCandidate(candidates);
+    lastWorkingCandidateKey = candidate.key;
+    lastFeedSource = candidate.source;
+    return res.list;
+  }
+
+  function lookupAirportDirectory(code) {
+    const key = String(code || "").trim().toUpperCase();
+    const entry = AIRPORT_DIRECTORY[key];
+    if (!entry) return null;
+    return { city: entry[0], lat: entry[1], lon: entry[2] };
   }
 
   async function processAircraft(rawList, demoEnrichMap = null) {
@@ -925,10 +1065,28 @@
         const callsign = String(ac.flight || "").trim().toUpperCase();
         let typeCode = String(ac.t || "").trim().toUpperCase();
 
+        const feedOriginCode = String(ac.originCode || "").trim().toUpperCase();
+        const feedDestCode = String(ac.destCode || "").trim().toUpperCase();
+        const feedHasBothOtherAirports =
+          Boolean(feedOriginCode && feedDestCode) &&
+          !isAvlCode(feedOriginCode) &&
+          !isAvlCode(feedDestCode);
+        const nearFieldGround =
+          distNm !== null && distNm <= CFG.kavlScope.onGroundMaxRadiusNm &&
+          (isGround || (altFt !== null && altFt <= CFG.kavlScope.onGroundMaxAltFt));
+
+        if (!demoEnrichMap && !CFG.kavlScope.includeUnrelatedOverflights && feedHasBothOtherAirports && !nearFieldGround) {
+          return null;
+        }
+
+        const skipRoute = Boolean(feedOriginCode && feedDestCode);
         const enriched =
           demoEnrichMap && demoEnrichMap[hex]
             ? demoEnrichMap[hex]
-            : await enrichAircraft(hex, callsign);
+            : await enrichAircraft(hex, callsign, skipRoute);
+
+        const effectiveOriginCode = enriched.originCode || feedOriginCode;
+        const effectiveDestCode = enriched.destCode || feedDestCode;
 
         if (!typeCode && enriched.icaoType) {
           typeCode = enriched.icaoType;
@@ -943,8 +1101,8 @@
           gsKts,
           trackDeg,
           isGround,
-          originCode: enriched.originCode,
-          destCode: enriched.destCode,
+          originCode: effectiveOriginCode,
+          destCode: effectiveDestCode,
         });
 
         if (!kavl.include) {
@@ -964,13 +1122,29 @@
         const rawModel = modelParts.length ? modelParts.join(" ") : lolDesc;
 
         let originCity = enriched.originCity;
-        let originCode = enriched.originCode;
+        let originCode = effectiveOriginCode;
         let originLat = enriched.originLat;
         let originLon = enriched.originLon;
         let destCity = enriched.destCity;
-        let destCode = enriched.destCode;
+        let destCode = effectiveDestCode;
         let destLat = enriched.destLat;
         let destLon = enriched.destLon;
+
+        const originDir = lookupAirportDirectory(originCode);
+        if (originDir) {
+          if (!originCity) originCity = originDir.city;
+          if (originLat === null) originLat = originDir.lat;
+          if (originLon === null) originLon = originDir.lon;
+        }
+        const destDir = lookupAirportDirectory(destCode);
+        if (destDir) {
+          if (!destCity) destCity = destDir.city;
+          if (destLat === null) destLat = destDir.lat;
+          if (destLon === null) destLon = destDir.lon;
+        }
+
+        if (!originCity && isAvlCode(originCode)) originCity = "Asheville";
+        if (!destCity && isAvlCode(destCode)) destCity = "Asheville";
 
         if (kavl.staleRoute) {
           originCity = "";
@@ -984,30 +1158,30 @@
         }
 
         if (kavl.role === "departure") {
-          if (!originCity) {
+          if (!originCity && !originCode) {
             originCity = "Asheville";
             originCode = "AVL";
             originLat = null;
             originLon = null;
           }
-          if (!destCity) {
+          if (!destCity && !destCode) {
             destCity = "Destination Unfiled";
             destCode = "";
           }
         } else if (kavl.role === "arrival") {
-          if (!originCity) {
+          if (!originCity && !originCode) {
             originCity = "Origin Unfiled";
             originCode = "";
           }
-          if (!destCity) {
+          if (!destCity && !destCode) {
             destCity = "Asheville";
             destCode = "AVL";
             destLat = null;
             destLon = null;
           }
         } else {
-          originCity = originCity || "Origin Unfiled";
-          destCity = destCity || "Destination Unfiled";
+          if (!originCity && !originCode) originCity = "Origin Unfiled";
+          if (!destCity && !destCode) destCity = "Destination Unfiled";
         }
 
         const val = estimateValuationAndCost(
@@ -1039,7 +1213,7 @@
           originCode,
           destCity,
           destCode,
-          route: `${originCity} ${destCity}`,
+          route: `${originCity || originCode} ${destCity || destCode}`,
           routeNm: val.routeNm,
           routeEstimated: val.routeEstimated,
           hullValue: val.hullValue,
@@ -1112,6 +1286,7 @@
   function airportLabelHtml(city, code) {
     const cityEsc = escapeHtml(city);
     if (!code) return `<span>${cityEsc}</span>`;
+    if (!city) return `<span class="apt-code">${escapeHtml(code)}</span>`;
     return `<span>${cityEsc} <span class="apt-code">${escapeHtml(code)}</span></span>`;
   }
 

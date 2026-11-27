@@ -1,5 +1,5 @@
 /**
- * Optional Cloudflare Worker CORS relay for GitHub Pages deployment.
+ * Cloudflare Worker CORS relay for GitHub Pages deployment.
  * Deploy for free at https://dash.cloudflare.com -> Workers & Pages -> Create Worker,
  * paste this file, deploy, and set polling.proxyBaseUrl in config.js to your worker URL.
  */
@@ -10,6 +10,8 @@ const ALLOWED_HEADERS = {
   "Cache-Control": "no-store",
 };
 
+const EDGE_CACHE_TTL_SEC = 10;
+
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -18,47 +20,200 @@ function jsonResponse(data, status = 200) {
 }
 
 async function fetchJson(url, init = {}) {
-  const resp = await fetch(url, {
-    ...init,
-    headers: {
-      "User-Agent": "KAVL-Departure-Ledger/1.0",
-      Accept: "application/json",
-      ...(init.headers || {}),
-    },
-  });
-  if (!resp.ok) return { status: resp.status, data: null };
-  return { status: resp.status, data: await resp.json().catch(() => null) };
+  try {
+    const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined;
+    const resp = await fetch(url, {
+      ...init,
+      ...(signal ? { signal } : {}),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; KAVL-Departure-Ledger/1.0)",
+        Accept: "application/json, text/javascript, */*; q=0.01",
+        ...(init.headers || {}),
+      },
+    });
+    if (!resp.ok) return { status: resp.status, data: null };
+    return { status: resp.status, data: await resp.json().catch(() => null) };
+  } catch {
+    return { status: 0, data: null };
+  }
+}
+
+function boundingBox(lat, lon, radiusNm) {
+  const dLat = radiusNm / 60;
+  const cosLat = Math.max(Math.cos((lat * Math.PI) / 180), 0.1);
+  const dLon = radiusNm / (60 * cosLat);
+  return {
+    north: Number((lat + dLat).toFixed(4)),
+    south: Number((lat - dLat).toFixed(4)),
+    east: Number((lon + dLon).toFixed(4)),
+    west: Number((lon - dLon).toFixed(4)),
+  };
+}
+
+function normalizeOpenSky(data) {
+  if (!data || !Array.isArray(data.states)) return null;
+  const ac = [];
+  for (const s of data.states) {
+    if (!Array.isArray(s) || s.length < 12) continue;
+    const lon = s[5];
+    const lat = s[6];
+    if (typeof lat !== "number" || typeof lon !== "number") continue;
+    const onGround = Boolean(s[8]);
+    const baroM = s[7];
+    const geoM = s[13];
+    const velMps = s[9];
+    const vRateMps = s[11];
+    ac.push({
+      hex: String(s[0] || "").trim().toLowerCase(),
+      flight: String(s[1] || "").trim(),
+      lat,
+      lon,
+      alt_baro: onGround ? "ground" : typeof baroM === "number" ? Math.round(baroM * 3.28084) : null,
+      alt_geom: typeof geoM === "number" ? Math.round(geoM * 3.28084) : null,
+      gs: typeof velMps === "number" ? Number((velMps * 1.94384).toFixed(1)) : null,
+      track: typeof s[10] === "number" ? s[10] : null,
+      baro_rate: typeof vRateMps === "number" ? Math.round(vRateMps * 196.8504) : null,
+      squawk: s[14] ? String(s[14]) : "",
+    });
+  }
+  return { ac, now: data.time || Math.floor(Date.now() / 1000), source: "opensky" };
+}
+
+function normalizeFr24(data) {
+  if (!data || typeof data !== "object") return null;
+  const ac = [];
+  for (const [key, v] of Object.entries(data)) {
+    if (!Array.isArray(v) || v.length < 17) continue;
+    const lat = Number(v[1]);
+    const lon = Number(v[2]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const onGround = Number(v[14]) === 1;
+    const altFt = Number(v[4]);
+    const gsKts = Number(v[5]);
+    const vsFpm = Number(v[15]);
+    const track = Number(v[3]);
+    ac.push({
+      hex: String(v[0] || key || "").trim().toLowerCase(),
+      flight: String(v[16] || v[13] || v[9] || "").trim(),
+      r: String(v[9] || "").trim(),
+      t: String(v[8] || "").trim(),
+      lat,
+      lon,
+      track: Number.isFinite(track) ? track : null,
+      alt_baro: onGround ? "ground" : Number.isFinite(altFt) ? altFt : null,
+      gs: Number.isFinite(gsKts) ? gsKts : null,
+      baro_rate: Number.isFinite(vsFpm) ? vsFpm : null,
+      squawk: String(v[6] || ""),
+      originCode: String(v[11] || "").trim().toUpperCase(),
+      destCode: String(v[12] || "").trim().toUpperCase(),
+    });
+  }
+  return { ac, now: Math.floor(Date.now() / 1000), source: "flightradar24" };
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: ALLOWED_HEADERS });
     }
 
     const url = new URL(request.url);
 
-    if (url.pathname === "/api/health") {
-      return jsonResponse({ ok: true });
+    if (url.pathname === "/" || url.pathname === "/api/health") {
+      return jsonResponse({
+        ok: true,
+        service: "kavl-adsb-proxy",
+        endpoints: ["/api/health", "/api/adsb", "/api/enrich"],
+      });
     }
 
     if (url.pathname === "/api/adsb") {
-      const lat = Number(url.searchParams.get("lat") || 35.4362);
-      const lon = Number(url.searchParams.get("lon") || -82.5418);
-      const radius = Math.min(Math.max(Number(url.searchParams.get("radius") || 25), 1), 250);
+      const lat = Number(url.searchParams.get("lat") ?? 35.4362);
+      const lon = Number(url.searchParams.get("lon") ?? -82.5418);
+      const rawRadius = Number(url.searchParams.get("radius") ?? 25);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(rawRadius)) {
+        return jsonResponse({ error: "Invalid lat/lon/radius parameters" }, 400);
+      }
+      const radius = Math.min(Math.max(rawRadius, 1), 250);
 
-      const lol = await fetchJson(`https://api.adsb.lol/v2/point/${lat}/${lon}/${radius}`);
-      if (lol.status === 200 && lol.data && Array.isArray(lol.data.ac)) {
-        return jsonResponse(lol.data);
+      const cache = typeof caches !== "undefined" ? caches.default : null;
+      const cacheKey = new Request(
+        `${url.origin}/api/adsb?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&radius=${radius.toFixed(1)}`
+      );
+      if (cache) {
+        const cachedResp = await cache.match(cacheKey);
+        if (cachedResp) {
+          const data = await cachedResp.json().catch(() => null);
+          if (data && Array.isArray(data.ac)) return jsonResponse(data);
+        }
       }
 
-      const fi = await fetchJson(`https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${radius}`);
-      const list = fi.data && (fi.data.ac || fi.data.aircraft);
-      if (fi.status === 200 && Array.isArray(list)) {
-        return jsonResponse({ ac: list, now: fi.data.now, source: "adsb.fi" });
+      const box = boundingBox(lat, lon, radius);
+      const lolHeaders = env && env.ADSB_LOL_API_KEY ? { "x-api-key": env.ADSB_LOL_API_KEY } : {};
+
+      const upstreams = [
+        {
+          name: "adsb.lol",
+          url: `https://api.adsb.lol/v2/point/${lat}/${lon}/${radius}`,
+          init: { headers: lolHeaders },
+          parse: (d) => (d && Array.isArray(d.ac) ? { ac: d.ac, now: d.now, source: "adsb.lol" } : null),
+        },
+        {
+          name: "adsb.fi",
+          url: `https://opendata.adsb.fi/api/v3/lat/${lat}/lon/${lon}/dist/${radius}`,
+          init: {},
+          parse: (d) => {
+            const list = d && (d.ac || d.aircraft);
+            return Array.isArray(list) ? { ac: list, now: d.now, source: "adsb.fi" } : null;
+          },
+        },
+        {
+          name: "airplanes.live",
+          url: `https://api.airplanes.live/v2/point/${lat}/${lon}/${radius}`,
+          init: {},
+          parse: (d) => (d && Array.isArray(d.ac) ? { ac: d.ac, now: d.now, source: "airplanes.live" } : null),
+        },
+        {
+          name: "opensky",
+          url: `https://opensky-network.org/api/states/all?lamin=${box.south}&lomin=${box.west}&lamax=${box.north}&lomax=${box.east}`,
+          init: {},
+          parse: normalizeOpenSky,
+        },
+        {
+          name: "flightradar24",
+          url: `https://data-cloud.flightradar24.com/zones/fcgi/feed.js?faa=1&satellite=1&mlat=1&flarm=1&adsb=1&gnd=1&air=1&estimated=1&gliders=1&bounds=${box.north},${box.south},${box.west},${box.east}`,
+          init: {
+            headers: {
+              Referer: "https://www.flightradar24.com/",
+              Origin: "https://www.flightradar24.com",
+            },
+          },
+          parse: normalizeFr24,
+        },
+      ];
+
+      const statuses = [];
+      for (const up of upstreams) {
+        const res = await fetchJson(up.url, up.init);
+        if (res.status === 200) {
+          const normalized = up.parse(res.data);
+          if (normalized && Array.isArray(normalized.ac)) {
+            if (cache && ctx && ctx.waitUntil) {
+              const cacheBody = new Response(JSON.stringify(normalized), {
+                headers: {
+                  "Content-Type": "application/json; charset=utf-8",
+                  "Cache-Control": `public, max-age=${EDGE_CACHE_TTL_SEC}`,
+                },
+              });
+              ctx.waitUntil(cache.put(cacheKey, cacheBody));
+            }
+            return jsonResponse(normalized);
+          }
+        }
+        statuses.push(`${up.name} ${res.status || "ERR"}`);
       }
 
-      return jsonResponse({ error: `Upstream unavailable (adsb.lol ${lol.status}, adsb.fi ${fi.status})` }, 502);
+      return jsonResponse({ error: `Upstream unavailable (${statuses.join(", ")})` }, 502);
     }
 
     if (url.pathname === "/api/enrich") {
@@ -89,7 +244,8 @@ export default {
         }
       }
 
-      if (cs && !respObj.flightroute) {
+      const skipRoute = url.searchParams.get("skipRoute") === "1";
+      if (cs && !respObj.flightroute && !skipRoute) {
         const rs = await fetchJson("https://api.adsb.lol/api/0/routeset", {
           method: "POST",
           headers: { "Content-Type": "application/json" },

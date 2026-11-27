@@ -64,26 +64,24 @@ def query_adsb_upstream(lat: float, lon: float, radius: float) -> tuple[int, dic
         if cached and now - cached[0] < ADSB_CACHE_TTL_SEC:
             return 200, cached[1]
 
-    lol_url = f"https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}"
-    status, payload = fetch_json(lol_url)
-    if status == 200 and isinstance(payload, dict) and isinstance(payload.get("ac"), list):
-        with _cache_lock:
-            _adsb_cache[cache_key] = (now, payload)
-        return 200, payload
+    upstreams = [
+        ("adsb.lol", f"https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}"),
+        ("adsb.fi", f"https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}"),
+        ("airplanes.live", f"https://api.airplanes.live/v2/point/{lat}/{lon}/{radius}"),
+    ]
+    statuses = []
+    for name, url in upstreams:
+        status, payload = fetch_json(url)
+        if status == 200 and isinstance(payload, dict):
+            ac_list = payload.get("ac") or payload.get("aircraft")
+            if isinstance(ac_list, list):
+                normalized = {"ac": ac_list, "now": payload.get("now"), "source": name}
+                with _cache_lock:
+                    _adsb_cache[cache_key] = (now, normalized)
+                return 200, normalized
+        statuses.append(f"{name} HTTP {status or 'ERR'}")
 
-    fi_url = f"https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{radius}"
-    fi_status, fi_payload = fetch_json(fi_url)
-    if fi_status == 200 and isinstance(fi_payload, dict):
-        ac_list = fi_payload.get("ac") or fi_payload.get("aircraft")
-        if isinstance(ac_list, list):
-            normalized = {"ac": ac_list, "now": fi_payload.get("now"), "source": "adsb.fi"}
-            with _cache_lock:
-                _adsb_cache[cache_key] = (now, normalized)
-            return 200, normalized
-
-    return 502, {
-        "error": f"Upstream telemetry unavailable (adsb.lol HTTP {status or 'ERR'}, adsb.fi HTTP {fi_status or 'ERR'})"
-    }
+    return 502, {"error": f"Upstream telemetry unavailable ({', '.join(statuses)})"}
 
 
 def query_enrich_upstream(
