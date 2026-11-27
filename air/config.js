@@ -20,7 +20,7 @@ window.APP_CONFIG = {
   polling: {
       radiusNm: 25,
       intervalMs: 20000,
-      fetchTimeoutMs: 6500,
+      fetchTimeoutMs: 12000,
       enrichCacheTtlMs: 600000, // 10 minutes
       pauseWhenHidden: true,
       // Optional: deploy cloudflare-worker.js on Cloudflare's free tier and paste its URL here
