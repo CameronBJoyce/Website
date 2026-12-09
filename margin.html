@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Margin Deleveraging &amp; 80% LTV Model</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #FAF8F5;
+      --paper-alt: #F3EFE8;
+      --ink: #141413;
+      --ink-muted: #5C5953;
+      --ink-faint: #8C867B;
+      --rule: #D8D2C7;
+      --rule-strong: #B8B0A2;
+      --vermilion: #B8332A;
+      --vermilion-soft: rgba(184, 51, 42, 0.10);
+
+      --c-static: #141413;
+      --c-gradual: #2C5268;
+      --c-accel: #2F5D46;
+      --c-debt: #7A6F62;
+
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums lining-nums;
+      font-feature-settings: "tnum" 1, "lnum" 1;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-variant-numeric: tabular-nums lining-nums;
+      font-feature-settings: "tnum" 1, "lnum" 1;
+    }
+
+    .page {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 36px 40px;
+    }
+
+    /* Top Key Figures & Scenario Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .kpi-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 32px;
+    }
+
+    .kpi {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .kpi-sub {
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.2;
+    }
+
+    .kpi-value.breach,
+    .kpi-sub.breach {
+      color: var(--vermilion);
+    }
+
+    /* Scenario Controls */
+    .scenario-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 18px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--ink);
+      background: var(--paper);
+    }
+
+    .segmented button {
+      appearance: none;
+      border: none;
+      border-right: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 500;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .segmented button:last-child {
+      border-right: none;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .segmented button:hover:not([aria-pressed="true"]) {
+      background: var(--paper-alt);
+    }
+
+    .scenario-params {
+      display: flex;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .inline-param {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .inline-param label {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .inline-input-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 2px;
+    }
+
+    .inline-input-wrap input {
+      width: 48px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 500;
+      text-align: right;
+      padding: 0 2px;
+      outline: none;
+    }
+
+    .inline-input-wrap span {
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 0;
+    }
+
+    /* Left Parameter Rail */
+    .controls-rail {
+      padding: 24px 28px 16px 0;
+      border-right: 1px solid var(--rule);
+    }
+
+    .control-group {
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .control-group:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .group-title {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin: 0 0 14px 0;
+    }
+
+    .param-row {
+      margin-bottom: 16px;
+    }
+
+    .param-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .param-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .param-label {
+      font-size: 16px;
+      color: var(--ink);
+      font-weight: 400;
+    }
+
+    .param-input-box {
+      display: inline-flex;
+      align-items: baseline;
+      border-bottom: 1px solid var(--rule-strong);
+      padding-bottom: 1px;
+    }
+
+    .param-input-box:focus-within {
+      border-bottom-color: var(--ink);
+    }
+
+    .param-prefix,
+    .param-suffix {
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
+
+    .param-num {
+      width: 92px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 500;
+      text-align: right;
+      padding: 0 2px;
+      outline: none;
+    }
+
+    .param-num.short {
+      width: 58px;
+    }
+
+    .param-subnote {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    /* Hairline Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      background: transparent;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    input[type="range"]:focus {
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 1px;
+      background: var(--rule-strong);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      background: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: 0;
+      margin-top: -5px;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-track {
+      width: 100%;
+      height: 1px;
+      background: var(--rule-strong);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 11px;
+      height: 11px;
+      background: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    /* Right Analysis Column */
+    .analysis-col {
+      padding: 24px 0 0 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      min-width: 0;
+    }
+
+    /* Chart Blocks */
+    .chart-block {
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 22px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px 20px;
+      margin-bottom: 8px;
+    }
+
+    .chart-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 18px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      font-size: 15px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink);
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 16px;
+      height: 2px;
+    }
+
+    .swatch.dashed {
+      height: 0;
+      border-top: 2px dashed var(--c-debt);
+    }
+
+    .swatch.cap {
+      background: var(--vermilion);
+    }
+
+    .crosshair-readout {
+      font-size: 15px;
+      color: var(--ink-muted);
+      min-height: 22px;
+    }
+
+    .crosshair-readout strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .crosshair-readout .val-breach {
+      color: var(--vermilion);
+      font-weight: 600;
+    }
+
+    .strategy-tabs {
+      display: inline-flex;
+      border-bottom: 1px solid var(--rule);
+      gap: 16px;
+    }
+
+    .strategy-tabs button {
+      appearance: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 15px;
+      font-weight: 500;
+      padding: 2px 0 5px;
+      margin-bottom: -1px;
+      cursor: pointer;
+    }
+
+    .strategy-tabs button[aria-selected="true"] {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+
+    .chart-svg-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    svg.chart {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      user-select: none;
+    }
+
+    .axis-text {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      fill: var(--ink-muted);
+    }
+
+    .series-label {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .cap-label {
+      font-family: var(--font-serif);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      fill: var(--vermilion);
+    }
+
+    .breach-callout {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 500;
+      fill: var(--vermilion);
+    }
+
+    /* Summary Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 16px;
+    }
+
+    table.summary-table th {
+      text-align: right;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 0 12px 12px;
+      border-bottom: 1px solid var(--ink);
+      white-space: nowrap;
+    }
+
+    table.summary-table th:first-child {
+      text-align: left;
+      padding-left: 0;
+    }
+
+    table.summary-table th:last-child {
+      padding-right: 0;
+    }
+
+    table.summary-table td {
+      text-align: right;
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    table.summary-table td:first-child {
+      text-align: left;
+      padding-left: 0;
+      font-weight: 500;
+    }
+
+    table.summary-table td:last-child {
+      padding-right: 0;
+    }
+
+    table.summary-table tbody tr {
+      cursor: pointer;
+      transition: background-color 0.1s ease;
+    }
+
+    table.summary-table tbody tr:hover {
+      background: var(--paper-alt);
+    }
+
+    table.summary-table tbody tr.active-row {
+      background: var(--paper-alt);
+    }
+
+    .strat-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 9px;
+      vertical-align: middle;
+    }
+
+    .cell-sub {
+      display: block;
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .cell-breach {
+      color: var(--vermilion);
+      font-weight: 500;
+    }
+
+    /* Micro-Tooltips ([data-tip]) */
+    [data-tip] {
+      text-decoration: underline dotted var(--rule-strong);
+      text-underline-offset: 3px;
+      cursor: help;
+    }
+
+    th[data-tip],
+    .legend-item[data-tip] {
+      text-decoration-thickness: 1px;
+    }
+
+    #tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      background: var(--ink);
+      color: var(--paper);
+      border: 1px solid var(--ink);
+      padding: 7px 11px;
+      font-family: var(--font-serif);
+      font-size: 14px;
+      line-height: 1.35;
+      max-width: 310px;
+      opacity: 0;
+      visibility: hidden;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    #tooltip.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    @media (max-width: 1060px) {
+      .page {
+        padding: 20px 20px 32px;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .controls-rail {
+        padding: 20px 0;
+        border-right: none;
+        border-bottom: 1px solid var(--rule);
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 24px;
+      }
+      .control-group {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+      }
+      .analysis-col {
+        padding: 24px 0 0 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Top KPI Strip & Scenario Toggle -->
+    <header class="topbar">
+      <div class="kpi-strip">
+        <div class="kpi">
+          <span class="kpi-label" data-tip="Initial gross collateral market value (Equity + Bond sleeves) at Month 0.">Gross Portfolio</span>
+          <span class="kpi-value" id="kpi-gross">$75.0M</span>
+          <span class="kpi-sub" id="kpi-alloc">95% Eq ($71.3M) · 5% Bond ($3.8M)</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label" data-tip="Initial Margin Debt = Gross Portfolio × Initial LTV. Net Equity = Gross − Debt.">Margin Loan / Net Equity</span>
+          <span class="kpi-value" id="kpi-debt">$45.0M <span style="color: var(--ink-muted); font-weight: 400;">/ $30.0M</span></span>
+          <span class="kpi-sub" id="kpi-ltv-sub">60.0% Initial LTV · 80.0% Hard Cap</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label" data-tip="Collateral drawdown required to breach 80% LTV: (Debt ÷ 0.80 − Portfolio) ÷ Portfolio. Tightens if interest capitalizes into debt.">80% LTV Margin-Call Buffer</span>
+          <span class="kpi-value" id="kpi-buffer">−25.0%</span>
+          <span class="kpi-sub" id="kpi-buffer-sub">Tightest Static: −25.0%</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label" data-tip="Month-120 permanent Net Equity loss from forced 80% LTV trough liquidation vs. uncalled hold, direct tax + fire-sale slippage friction, and peak-to-trough Net Equity drawdown.">Margin-Call Penalty (Static)</span>
+          <span class="kpi-value" id="kpi-penalty">$0</span>
+          <span class="kpi-sub" id="kpi-penalty-sub">No forced liquidation</span>
+        </div>
+      </div>
+
+      <div class="scenario-bar">
+        <div class="scenario-params" id="scenario-params">
+          <div class="inline-param" id="wrap-shock" style="display: flex;">
+            <label for="in-shock" data-tip="Year-2 equity peak-to-trough price shock magnitude (Months 13–24), followed by normal monthly expected returns in Years 3–10. Up arrow increases shock severity.">Y2 Equity Shock</label>
+            <div class="inline-input-wrap">
+              <span>−</span>
+              <input type="number" id="in-shock" min="5" max="90" step="1" value="35" />
+              <span>%</span>
+            </div>
+          </div>
+          <div class="inline-param" id="wrap-vol-eq" style="display: none;">
+            <label for="in-vol-eq" data-tip="Annualized equity return volatility (σ) across 300 correlated monthly Geometric Brownian Motion paths.">Eq σ</label>
+            <div class="inline-input-wrap">
+              <input type="number" id="in-vol-eq" min="2" max="45" step="1" value="16" />
+              <span>%</span>
+            </div>
+          </div>
+          <div class="inline-param" id="wrap-vol-bond" style="display: none;">
+            <label for="in-vol-bond" data-tip="Annualized bond sleeve volatility (σ) with 0.20 equity correlation across 300 Monte Carlo paths.">Bond σ</label>
+            <div class="inline-input-wrap">
+              <input type="number" id="in-vol-bond" min="0" max="20" step="1" value="5" />
+              <span>%</span>
+            </div>
+          </div>
+        </div>
+        <div class="segmented" role="group" aria-label="Scenario mode">
+          <button type="button" data-mode="deterministic" aria-pressed="false" data-tip="Constant monthly expected returns over 120 months.">Deterministic</button>
+          <button type="button" data-mode="shock" aria-pressed="true" data-tip="Year 1 normal growth, Year 2 equity peak-to-trough drawdown, Years 3–10 normal recovery.">Drawdown Shock</button>
+          <button type="button" data-mode="montecarlo" aria-pressed="false" data-tip="300 correlated GBM monthly simulations displaying 10th / 50th / 90th percentile bands.">Monte Carlo</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="workspace">
+      <!-- Left Inputs Rail -->
+      <aside class="controls-rail">
+        <section class="control-group">
+          <h2 class="group-title">Portfolio &amp; Margin</h2>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-gross" data-tip="Starting total market value of pledged collateral before margin debt.">Gross Portfolio</label>
+              <div class="param-input-box">
+                <span class="param-prefix">$</span>
+                <input class="param-num" type="number" id="num-gross" min="1000000" max="500000000" step="1000000" value="75000000" />
+              </div>
+            </div>
+            <input type="range" id="rng-gross" min="5000000" max="250000000" step="1000000" value="75000000" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-ltv" data-tip="Initial Debt ÷ Gross Portfolio at Month 0. Margin call triggers unconditionally at 80.0% LTV.">Initial Margin Loan</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-ltv" min="0" max="78" step="1" value="60" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-ltv" min="0" max="78" step="1" value="60" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-eq-alloc" data-tip="Share of Month-0 collateral in Equities; remainder (100% − Equity%) is held in the Bond sleeve.">Equity / Bond Split</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-eq-alloc" min="0" max="100" step="1" value="95" />
+                <span class="param-suffix">% Eq</span>
+              </div>
+            </div>
+            <input type="range" id="rng-eq-alloc" min="0" max="100" step="1" value="95" />
+            <div class="param-subnote">
+              <span id="sub-eq-val">$71.25M Equity</span>
+              <span id="sub-bond-val">5% ($3.75M) Bond</span>
+            </div>
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-maint" data-tip="Post-liquidation cure LTV when 80% LTV is breached. Gross sale = (Debt − MaintLTV × V) ÷ (1 − MaintLTV − Slippage − EffectiveTax).">Maintenance Cure LTV</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-maint" min="30" max="75" step="1" value="65" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-maint" min="30" max="75" step="1" value="65" />
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h2 class="group-title">Returns &amp; Financing</h2>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-rate" data-tip="Annual margin interest rate compounded monthly: Interest = Debt × (Rate ÷ 12). Shortfalls above yield capitalize into debt.">Margin Interest Rate</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-rate" min="0" max="15" step="0.25" value="5.75" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-rate" min="0" max="15" step="0.25" value="5.75" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-eq-ret" data-tip="Annualized expected equity total return. Price return equals Total Return minus Dividend Yield.">Equity Total Return</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-eq-ret" min="0" max="18" step="0.25" value="8.5" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-eq-ret" min="0" max="18" step="0.25" value="8.5" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-eq-div" data-tip="Cash dividend yield distributed monthly to offset margin interest or pay down debt.">Equity Dividend Yield</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-eq-div" min="0" max="8" step="0.1" value="1.5" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-eq-div" min="0" max="8" step="0.1" value="1.5" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-bond-yield" data-tip="Annualized cash yield on the Bond sleeve, swept monthly toward margin interest and principal.">Bond Yield</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-bond-yield" min="0" max="10" step="0.25" value="4.5" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-bond-yield" min="0" max="10" step="0.25" value="4.5" />
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h2 class="group-title">Deleveraging &amp; Tax Haircut</h2>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-paydown" data-tip="External monthly cash swept by Gradual and Accelerated paths until Debt reaches $0.">Monthly Cash Sweep</label>
+              <div class="param-input-box">
+                <span class="param-prefix">$</span>
+                <input class="param-num" type="number" id="num-paydown" min="0" max="2000000" step="25000" value="300000" />
+              </div>
+            </div>
+            <input type="range" id="rng-paydown" min="0" max="1000000" step="25000" value="300000" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-target-ltv" data-tip="LTV goal tracked by Months to Target LTV, and upper band above which Accelerated trims positive equity gains.">Target LTV Band</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-target-ltv" min="0" max="60" step="1" value="35" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-target-ltv" min="0" max="60" step="1" value="35" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-trim" data-tip="Annualized equity trim pace executed by Accelerated only in positive-return months while LTV exceeds Target LTV.">Accel. Equity Trim Pace</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-trim" min="0" max="36" step="1" value="12" />
+                <span class="param-suffix">% / yr</span>
+              </div>
+            </div>
+            <input type="range" id="rng-trim" min="0" max="36" step="1" value="12" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-tax" data-tip="Realized capital gains tax rate applied to embedded gains on forced liquidations and Accelerated equity trims. Set to 0% to ignore tax.">Cap Gains Tax Rate</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-tax" min="0" max="50" step="0.2" value="23.8" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-tax" min="0" max="50" step="0.2" value="23.8" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-basis" data-tip="Initial cost basis as % of Month-0 equity value (bonds assumed 100% basis). Embedded gain = max(0, Market − Basis) ÷ Market.">Equity Cost Basis</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-basis" min="0" max="100" step="5" value="50" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-basis" min="0" max="100" step="5" value="50" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-header">
+              <label class="param-label" for="num-slip" data-tip="Fire-sale market impact and broker liquidation discount applied to forced 80% LTV margin-call sales, compounding shares sold at trough.">Forced-Sale Slippage</label>
+              <div class="param-input-box">
+                <input class="param-num short" type="number" id="num-slip" min="0" max="10" step="0.5" value="2.5" />
+                <span class="param-suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="rng-slip" min="0" max="10" step="0.5" value="2.5" />
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Charts & Table -->
+      <main class="analysis-col">
+        <!-- Chart 1: LTV Trajectory -->
+        <section class="chart-block">
+          <div class="chart-header">
+            <div class="chart-title-row">
+              <h2 class="chart-title">LTV Trajectory (%) · 120 Months</h2>
+              <div class="legend">
+                <span class="legend-item" data-tip="Yield offsets margin interest; any shortfall capitalizes into debt; zero principal paydown.">
+                  <span class="swatch" style="background: var(--c-static);"></span>Static Hold
+                </span>
+                <span class="legend-item" data-tip="Sweeps dividends, bond yield, and scheduled monthly cash paydown to amortize debt.">
+                  <span class="swatch" style="background: var(--c-gradual);"></span>Gradual
+                </span>
+                <span class="legend-item" data-tip="Sweeps yield and cash, liquidates bond sleeve first, and trims positive equity gains above Target LTV.">
+                  <span class="swatch" style="background: var(--c-accel);"></span>Accelerated
+                </span>
+                <span class="legend-item" data-tip="Hard margin-call ceiling: crossing 80% LTV triggers immediate forced liquidation to Maintenance Cure LTV.">
+                  <span class="swatch cap"></span>80% LTV Cap
+                </span>
+              </div>
+            </div>
+            <div class="crosshair-readout" id="readout-ltv">Hover chart for monthly LTV readout</div>
+          </div>
+          <div class="chart-svg-wrap">
+            <svg id="chart-ltv" class="chart" viewBox="0 0 920 300" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </section>
+
+        <!-- Chart 2: Net Equity vs Margin Debt -->
+        <section class="chart-block">
+          <div class="chart-header">
+            <div class="chart-title-row">
+              <h2 class="chart-title">Net Equity vs. Margin Debt ($)</h2>
+              <div class="strategy-tabs" role="tablist" aria-label="Strategy for Chart 2">
+                <button type="button" role="tab" data-strat="static" aria-selected="true" data-tip="Inspect Static Hold Net Equity, Margin Debt, and forced-sale counterfactual gap.">Static Hold</button>
+                <button type="button" role="tab" data-strat="gradual" aria-selected="false" data-tip="Inspect Gradual Deleveraging Net Equity and Debt amortization.">Gradual</button>
+                <button type="button" role="tab" data-strat="accel" aria-selected="false" data-tip="Inspect Accelerated Deleveraging Net Equity and Debt amortization.">Accelerated</button>
+              </div>
+            </div>
+            <div class="crosshair-readout" id="readout-eq">Hover chart for monthly dollar readout</div>
+          </div>
+          <div class="chart-svg-wrap">
+            <svg id="chart-eq" class="chart" viewBox="0 0 920 280" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </section>
+
+        <!-- Summary Table -->
+        <section class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th data-tip="Click any strategy row to inspect its Net Equity vs. Debt trajectory in Chart 2.">Strategy</th>
+                <th data-tip="Ending Portfolio Market Value minus Ending Margin Debt at Month 120.">Ending Net Worth</th>
+                <th data-tip="Tightest collateral drawdown buffer to 80% LTV across Months 0–120 (and Ending buffer at Month 120).">Margin-Call Cushion</th>
+                <th data-tip="First month in which LTV reaches or falls below Target LTV (0 months if initial LTV ≤ Target).">Months to Target LTV</th>
+                <th data-tip="Total gross assets forcibly sold during 80% LTV margin calls (plus realized capital gains tax paid).">Forced Liquidation Vol.</th>
+                <th data-tip="Cumulative margin interest accrued across 120 months: Σ Debt(t) × (Rate ÷ 12).">Cum. Margin Interest</th>
+              </tr>
+            </thead>
+            <tbody id="summary-tbody"></tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="tooltip" role="tooltip"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const MONTHS = 120;
+      const HARD_LTV_CAP = 0.80;
+      const MC_PATHS = 300;
+      const STRAT_KEYS = ["static", "gradual", "accel"];
+      const STRAT_META = {
+        static: { name: "Static Hold", short: "Static", color: "#141413" },
+        gradual: { name: "Gradual Deleveraging", short: "Gradual", color: "#2C5268" },
+        accel: { name: "Accelerated Deleveraging", short: "Accel.", color: "#2F5D46" }
+      };
+
+      const state = {
+        gross: 75000000,
+        initLTV: 0.60,
+        eqAlloc: 0.95,
+        maintLTV: 0.65,
+        marginRate: 0.0575,
+        eqRet: 0.085,
+        eqDiv: 0.015,
+        bondYield: 0.045,
+        monthlyPaydown: 300000,
+        targetLTV: 0.35,
+        accelTrim: 0.12,
+        taxRate: 0.238,
+        costBasisPct: 0.50,
+        slippage: 0.025,
+        mode: "shock", // deterministic | shock | montecarlo
+        shockPct: -0.35,
+        volEq: 0.16,
+        volBond: 0.05,
+        selectedStrat: "static",
+        hoverMonth: null
+      };
+
+      let currentResults = null;
+
+      // Formatting helpers
+      function fmtMoney(v, decimals = 1) {
+        const sign = v < 0 ? "−" : "";
+        const abs = Math.abs(v);
+        if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
+        if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(decimals)}M`;
+        if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(0)}K`;
+        return `${sign}$${abs.toFixed(0)}`;
+      }
+
+      function fmtPct(v, decimals = 1, forceSign = false) {
+        const pct = v * 100;
+        const sign = pct < -1e-9 ? "−" : (forceSign && pct > 1e-9 ? "+" : "");
+        return `${sign}${Math.abs(pct).toFixed(decimals)}%`;
+      }
+
+      // Deterministic PRNG & Box-Muller Normal generator for reproducible Monte Carlo
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function gaussianPair(rng) {
+        let u = 0, v = 0;
+        while (u === 0) u = rng();
+        while (v === 0) v = rng();
+        const mag = Math.sqrt(-2.0 * Math.log(u));
+        return [mag * Math.cos(2 * Math.PI * v), mag * Math.sin(2 * Math.PI * v)];
+      }
+
+      // Monthly price-return generators (arrays indexed 1..120)
+      function buildDeterministicReturns(cfg) {
+        const eqPriceAnnual = Math.max(-0.95, cfg.eqRet - cfg.eqDiv);
+        const eqPriceMo = Math.pow(1 + eqPriceAnnual, 1 / 12) - 1;
+        return {
+          eqPrice: new Float64Array(MONTHS + 1).fill(eqPriceMo),
+          bondPrice: new Float64Array(MONTHS + 1).fill(0)
+        };
+      }
+
+      function buildShockReturns(cfg) {
+        const eqPriceAnnual = Math.max(-0.95, cfg.eqRet - cfg.eqDiv);
+        const eqPriceMoNormal = Math.pow(1 + eqPriceAnnual, 1 / 12) - 1;
+        const shockFactor = Math.max(0.05, 1 + cfg.shockPct);
+        const eqPriceMoShock = Math.pow(shockFactor, 1 / 12) - 1;
+
+        const eqPrice = new Float64Array(MONTHS + 1);
+        const bondPrice = new Float64Array(MONTHS + 1);
+        for (let m = 1; m <= MONTHS; m++) {
+          eqPrice[m] = (m >= 13 && m <= 24) ? eqPriceMoShock : eqPriceMoNormal;
+          bondPrice[m] = 0;
+        }
+        return { eqPrice, bondPrice };
+      }
+
+      function buildMonteCarloReturns(cfg) {
+        const rng = mulberry32(20261209);
+        const rho = 0.20;
+        const rhoComp = Math.sqrt(1 - rho * rho);
+        // Convert arithmetic annual price return into log drift so E[S_t/S_0] matches Deterministic
+        const eqLogAnnual = Math.log(Math.max(0.05, 1 + (cfg.eqRet - cfg.eqDiv)));
+        const dt = 1 / 12;
+        const eqDrift = (eqLogAnnual - 0.5 * cfg.volEq * cfg.volEq) * dt;
+        const eqDiff = cfg.volEq * Math.sqrt(dt);
+        const bondDrift = (-0.5 * cfg.volBond * cfg.volBond) * dt;
+        const bondDiff = cfg.volBond * Math.sqrt(dt);
+
+        const paths = new Array(MC_PATHS);
+        for (let p = 0; p < MC_PATHS; p++) {
+          const eqPrice = new Float64Array(MONTHS + 1);
+          const bondPrice = new Float64Array(MONTHS + 1);
+          for (let m = 1; m <= MONTHS; m++) {
+            const [z1, z2] = gaussianPair(rng);
+            const zEq = z1;
+            const zBond = rho * z1 + rhoComp * z2;
+            eqPrice[m] = Math.exp(eqDrift + eqDiff * zEq) - 1;
+            bondPrice[m] = Math.exp(bondDrift + bondDiff * zBond) - 1;
+          }
+          paths[p] = { eqPrice, bondPrice };
+        }
+        return paths;
+      }
+
+      /**
+       * Compute effective drag (slippage + realized capital gains tax fraction) and execute a sale,
+       * updating asset market value, tax basis, and net debt paydown proceeds.
+       */
+      function saleDrag(assetVal, basisVal, taxRate, slippage) {
+        if (assetVal <= 1e-6) return { gainFrac: 0, tau: 0, drag: slippage };
+        const gainFrac = Math.max(0, (assetVal - basisVal) / assetVal);
+        const tau = gainFrac * taxRate;
+        return { gainFrac, tau, drag: Math.min(0.95, slippage + tau) };
+      }
+
+      function executeSale(assetVal, basisVal, sellAmount, taxRate, slippage) {
+        const sold = Math.min(assetVal, Math.max(0, sellAmount));
+        if (sold <= 1e-6 || assetVal <= 1e-6) {
+          return { newVal: assetVal, newBasis: basisVal, sold: 0, tax: 0, slip: 0, netProceeds: 0 };
+        }
+        const { tau } = saleDrag(assetVal, basisVal, taxRate, slippage);
+        const tax = sold * tau;
+        const slip = sold * slippage;
+        const netProceeds = Math.max(0, sold - tax - slip);
+        const newVal = assetVal - sold;
+        const newBasis = basisVal * (newVal / assetVal);
+        return { newVal, newBasis, sold, tax, slip, netProceeds };
+      }
+
+      /**
+       * Solve gross sale needed from one sleeve (within total portfolio V) to cure LTV down to targetLTV.
+       * Returns 0 if drag >= 1 - targetLTV (selling cannot lower LTV to target).
+       */
+      function solveCureSale(assetVal, basisVal, totalV, debt, targetLTV, taxRate, slippage) {
+        if (assetVal <= 1e-6 || debt <= targetLTV * totalV + 1e-6) return 0;
+        const { drag } = saleDrag(assetVal, basisVal, taxRate, slippage);
+        const denom = 1 - targetLTV - drag;
+        if (denom > 0.02) {
+          return Math.min(assetVal, Math.max(0, (debt - targetLTV * totalV) / denom));
+        }
+        // If friction prevents curing to targetLTV directly, liquidate enough to retire debt if feasible
+        const netUnit = 1 - drag;
+        return netUnit > 0.05 ? Math.min(assetVal, debt / netUnit) : 0;
+      }
+
+      function simulatePath(cfg, strat, returns, allowLiquidation = true) {
+        let E = cfg.gross * cfg.eqAlloc;
+        let B = cfg.gross * (1 - cfg.eqAlloc);
+        let D = cfg.gross * cfg.initLTV;
+        let basisE = E * cfg.costBasisPct;
+        let basisB = B; // Bond sleeve assumed at par basis
+
+        const ltvArr = new Float64Array(MONTHS + 1);
+        const eqArr = new Float64Array(MONTHS + 1);
+        const debtArr = new Float64Array(MONTHS + 1);
+        const grossArr = new Float64Array(MONTHS + 1);
+        const bufArr = new Float64Array(MONTHS + 1);
+
+        const breaches = [];
+        let forcedLiqVol = 0;
+        let forcedTax = 0;
+        let forcedSlip = 0;
+        let trimTax = 0;
+        let cumInterest = 0;
+        let monthsToTarget = D / cfg.gross <= cfg.targetLTV + 1e-9 ? 0 : null;
+        let peakEq = cfg.gross * (1 - cfg.initLTV);
+        let maxEqDD = 0;
+
+        const rDivMo = cfg.eqDiv / 12;
+        const rBondMo = cfg.bondYield / 12;
+        const rMarginMo = cfg.marginRate / 12;
+        const trimMo = cfg.accelTrim / 12;
+
+        function record(m) {
+          const V = E + B;
+          const netEq = V - D;
+          const ltv = V > 1e-6 ? D / V : (D > 1e-6 ? 1.0 : 0.0);
+          ltvArr[m] = ltv;
+          debtArr[m] = D;
+          grossArr[m] = V;
+          eqArr[m] = netEq;
+          bufArr[m] = V > 1e-6 ? (D / HARD_LTV_CAP - V) / V : 0;
+          if (netEq > peakEq) peakEq = netEq;
+          if (peakEq > 1e-6) {
+            const dd = (netEq - peakEq) / peakEq;
+            if (dd < maxEqDD) maxEqDD = dd;
+          }
+          if (monthsToTarget === null && ltv <= cfg.targetLTV + 1e-9) {
+            monthsToTarget = m;
+          }
+        }
+
+        record(0);
+
+        for (let m = 1; m <= MONTHS; m++) {
+          const rEq = returns.eqPrice[m];
+          const rBond = returns.bondPrice[m];
+
+          // 1. Monthly yield cashflow & market price move
+          const yieldCash = E * rDivMo + B * rBondMo;
+          E *= (1 + rEq);
+          B *= (1 + rBond);
+
+          // 2. Margin interest accrual
+          const interest = D * rMarginMo;
+          cumInterest += interest;
+
+          // 3. Yield & external cash sweep
+          const extCash = (strat !== "static" && D > 1e-6) ? cfg.monthlyPaydown : 0;
+          const netDebtDelta = interest - (yieldCash + extCash);
+
+          if (netDebtDelta >= 0) {
+            D += netDebtDelta;
+          } else {
+            const paydown = -netDebtDelta;
+            if (paydown <= D) {
+              D -= paydown;
+            } else {
+              const excess = paydown - D;
+              D = 0;
+              // Only reinvest genuine yield surplus (do not inject unused external cash post-payoff)
+              const yieldSurplus = Math.max(0, excess - extCash);
+              if (yieldSurplus > 0) {
+                const Vcur = E + B;
+                if (Vcur > 0) {
+                  const addE = yieldSurplus * (E / Vcur);
+                  const addB = yieldSurplus * (B / Vcur);
+                  E += addE;
+                  B += addB;
+                  basisE += addE;
+                  basisB += addB;
+                } else {
+                  E += yieldSurplus;
+                  basisE += yieldSurplus;
+                }
+              }
+            }
+          }
+
+          // 4. Accelerated Deleveraging: liquidate bonds first, then trim positive equity gains above target LTV
+          if (strat === "accel" && D > 1e-6) {
+            if (B > 1e-6) {
+              const { drag: dragB } = saleDrag(B, basisB, cfg.taxRate, 0);
+              const targetSellB = D / Math.max(0.05, 1 - dragB);
+              const resB = executeSale(B, basisB, targetSellB, cfg.taxRate, 0);
+              B = resB.newVal;
+              basisB = resB.newBasis;
+              D = Math.max(0, D - resB.netProceeds);
+              trimTax += resB.tax;
+            }
+
+            const Vpre = E + B;
+            const ltvPre = Vpre > 1e-6 ? D / Vpre : 0;
+            if (ltvPre > cfg.targetLTV + 1e-6 && rEq > 0 && E > 1e-6 && trimMo > 0) {
+              const { drag: dragE } = saleDrag(E, basisE, cfg.taxRate, 0);
+              const denom = 1 - cfg.targetLTV - dragE;
+              if (denom > 0.02) {
+                const neededSale = Math.max(0, (D - cfg.targetLTV * Vpre) / denom);
+                const sellCap = Math.min(E, neededSale, E * trimMo);
+                const resE = executeSale(E, basisE, sellCap, cfg.taxRate, 0);
+                E = resE.newVal;
+                basisE = resE.newBasis;
+                D = Math.max(0, D - resE.netProceeds);
+                trimTax += resE.tax;
+              }
+            }
+          }
+
+          // 5. Hard 80% LTV margin-call check & forced trough liquidation
+          let V = E + B;
+          let ltv = V > 1e-6 ? D / V : (D > 1e-6 ? 1.0 : 0.0);
+
+          if (allowLiquidation && ltv >= HARD_LTV_CAP - 1e-9 && D > 1e-6) {
+            const ltvBefore = ltv;
+            let soldGross = 0;
+            let taxPaid = 0;
+            let slipPaid = 0;
+
+            // Liquidate bond sleeve first
+            if (B > 1e-6 && ltv > cfg.maintLTV + 1e-6) {
+              const sellB = solveCureSale(B, basisB, V, D, cfg.maintLTV, cfg.taxRate, cfg.slippage);
+              const resB = executeSale(B, basisB, sellB, cfg.taxRate, cfg.slippage);
+              B = resB.newVal;
+              basisB = resB.newBasis;
+              D = Math.max(0, D - resB.netProceeds);
+              soldGross += resB.sold;
+              taxPaid += resB.tax;
+              slipPaid += resB.slip;
+            }
+
+            V = E + B;
+            ltv = V > 1e-6 ? D / V : (D > 1e-6 ? 1.0 : 0.0);
+
+            // Liquidate equity sleeve to cure remaining excess above maintLTV
+            if (E > 1e-6 && ltv > cfg.maintLTV + 1e-6) {
+              const sellE = solveCureSale(E, basisE, V, D, cfg.maintLTV, cfg.taxRate, cfg.slippage);
+              const resE = executeSale(E, basisE, sellE, cfg.taxRate, cfg.slippage);
+              E = resE.newVal;
+              basisE = resE.newBasis;
+              D = Math.max(0, D - resE.netProceeds);
+              soldGross += resE.sold;
+              taxPaid += resE.tax;
+              slipPaid += resE.slip;
+            }
+
+            V = E + B;
+            const ltvAfter = V > 1e-6 ? D / V : 0;
+            forcedLiqVol += soldGross;
+            forcedTax += taxPaid;
+            forcedSlip += slipPaid;
+            breaches.push({
+              month: m,
+              ltvBefore,
+              ltvAfter,
+              soldGross,
+              taxPaid,
+              slipPaid
+            });
+          }
+
+          record(m);
+        }
+
+        // Tightest collateral buffer (0 if breached, otherwise max bufArr[m] <= 0)
+        let minBuffer = bufArr[0];
+        for (let m = 1; m <= MONTHS; m++) {
+          if (bufArr[m] > minBuffer) minBuffer = bufArr[m];
+        }
+        if (breaches.length > 0) minBuffer = 0;
+
+        return {
+          ltv: ltvArr,
+          netEq: eqArr,
+          debt: debtArr,
+          gross: grossArr,
+          buf: bufArr,
+          breaches,
+          forcedLiqVol,
+          forcedTax,
+          forcedSlip,
+          trimTax,
+          cumInterest,
+          monthsToTarget,
+          minBuffer,
+          maxEqDD,
+          endNetWorth: eqArr[MONTHS],
+          endBuffer: bufArr[MONTHS]
+        };
+      }
+
+      function percentile(sortedArr, p) {
+        const idx = (sortedArr.length - 1) * p;
+        const lo = Math.floor(idx);
+        const hi = Math.ceil(idx);
+        if (lo === hi) return sortedArr[lo];
+        return sortedArr[lo] + (sortedArr[hi] - sortedArr[lo]) * (idx - lo);
+      }
+
+      function checkSolventGap(cfEqArr, actualEqArr) {
+        if (!cfEqArr || (cfEqArr[MONTHS] - actualEqArr[MONTHS]) <= 1e4) return false;
+        for (let m = 0; m <= MONTHS; m++) {
+          if (cfEqArr[m] <= 0) return false;
+        }
+        return true;
+      }
+
+      function runSimulation() {
+        const cfg = state;
+
+        if (cfg.mode === "deterministic" || cfg.mode === "shock") {
+          const ret = cfg.mode === "deterministic"
+            ? buildDeterministicReturns(cfg)
+            : buildShockReturns(cfg);
+
+          const res = {};
+          for (const s of STRAT_KEYS) {
+            const actual = simulatePath(cfg, s, ret, true);
+            const counterfactual = actual.breaches.length > 0
+              ? simulatePath(cfg, s, ret, false)
+              : null;
+            const cfEq = counterfactual ? counterfactual.netEq : null;
+            res[s] = {
+              mode: cfg.mode,
+              actual,
+              counterfactual,
+              hasValidGap: checkSolventGap(cfEq, actual.netEq)
+            };
+          }
+          return res;
+        }
+
+        // Monte Carlo mode (300 paths)
+        const mcPaths = buildMonteCarloReturns(cfg);
+        const res = {};
+        for (const s of STRAT_KEYS) {
+          const runs = new Array(MC_PATHS);
+          const cfRuns = new Array(MC_PATHS);
+          let breachCount = 0;
+
+          for (let i = 0; i < MC_PATHS; i++) {
+            runs[i] = simulatePath(cfg, s, mcPaths[i], true);
+            if (runs[i].breaches.length > 0) {
+              breachCount++;
+              cfRuns[i] = simulatePath(cfg, s, mcPaths[i], false);
+            } else {
+              cfRuns[i] = runs[i];
+            }
+          }
+
+          const ltv10 = new Float64Array(MONTHS + 1);
+          const ltv50 = new Float64Array(MONTHS + 1);
+          const ltv90 = new Float64Array(MONTHS + 1);
+          const eq10 = new Float64Array(MONTHS + 1);
+          const eq50 = new Float64Array(MONTHS + 1);
+          const eq90 = new Float64Array(MONTHS + 1);
+          const debt10 = new Float64Array(MONTHS + 1);
+          const debt50 = new Float64Array(MONTHS + 1);
+          const debt90 = new Float64Array(MONTHS + 1);
+          const cfEq50 = new Float64Array(MONTHS + 1);
+          const buf50 = new Float64Array(MONTHS + 1);
+
+          const scratch = new Float64Array(MC_PATHS);
+          function pctAtMonth(getter, m, out10, out50, out90) {
+            for (let i = 0; i < MC_PATHS; i++) scratch[i] = getter(runs[i], m);
+            scratch.sort();
+            if (out10) out10[m] = percentile(scratch, 0.10);
+            out50[m] = percentile(scratch, 0.50);
+            if (out90) out90[m] = percentile(scratch, 0.90);
+          }
+
+          for (let m = 0; m <= MONTHS; m++) {
+            pctAtMonth((r, k) => r.ltv[k], m, ltv10, ltv50, ltv90);
+            pctAtMonth((r, k) => r.netEq[k], m, eq10, eq50, eq90);
+            pctAtMonth((r, k) => r.debt[k], m, debt10, debt50, debt90);
+            pctAtMonth((r, k) => r.buf[k], m, null, buf50, null);
+            for (let i = 0; i < MC_PATHS; i++) scratch[i] = cfRuns[i].netEq[m];
+            scratch.sort();
+            cfEq50[m] = percentile(scratch, 0.50);
+          }
+
+          const endEqArr = runs.map(r => r.endNetWorth).sort((a, b) => a - b);
+          const endBufArr = runs.map(r => r.endBuffer).sort((a, b) => a - b);
+          const minBufArr = runs.map(r => r.minBuffer).sort((a, b) => a - b);
+          const liqArr = runs.map(r => r.forcedLiqVol).sort((a, b) => a - b);
+          const taxArr = runs.map(r => r.forcedTax).sort((a, b) => a - b);
+          const slipArr = runs.map(r => r.forcedSlip).sort((a, b) => a - b);
+          const ddArr = runs.map(r => r.maxEqDD).sort((a, b) => a - b);
+          const intArr = runs.map(r => r.cumInterest).sort((a, b) => a - b);
+          const mttArr = runs.map(r => r.monthsToTarget === null ? 999 : r.monthsToTarget).sort((a, b) => a - b);
+          const medMtt = percentile(mttArr, 0.50);
+
+          const breachingRuns = runs.filter(r => r.breaches.length > 0);
+          const breachMonths = breachingRuns.map(r => r.breaches[0].month).sort((a, b) => a - b);
+          const condLiqArr = breachingRuns.map(r => r.forcedLiqVol).sort((a, b) => a - b);
+
+          res[s] = {
+            mode: "montecarlo",
+            breachRate: breachCount / MC_PATHS,
+            medBreachMonth: breachMonths.length > 0 ? Math.round(percentile(breachMonths, 0.50)) : null,
+            condMedLiqVol: condLiqArr.length > 0 ? percentile(condLiqArr, 0.50) : 0,
+            bands: { ltv10, ltv50, ltv90, eq10, eq50, eq90, debt10, debt50, debt90, cfEq50, buf50 },
+            actual: {
+              ltv: ltv50,
+              netEq: eq50,
+              debt: debt50,
+              buf: buf50,
+              breaches: [],
+              endNetWorth: percentile(endEqArr, 0.50),
+              endNetWorth10: percentile(endEqArr, 0.10),
+              endNetWorth90: percentile(endEqArr, 0.90),
+              minBuffer: percentile(minBufArr, 0.50),
+              endBuffer: percentile(endBufArr, 0.50),
+              monthsToTarget: medMtt >= 999 ? null : Math.round(medMtt),
+              forcedLiqVol: percentile(liqArr, 0.50),
+              forcedLiqVol90: percentile(liqArr, 0.90),
+              forcedTax: percentile(taxArr, 0.50),
+              forcedSlip: percentile(slipArr, 0.50),
+              maxEqDD: percentile(ddArr, 0.50),
+              cumInterest: percentile(intArr, 0.50)
+            },
+            counterfactual: breachCount > 0 ? { netEq: cfEq50 } : null,
+            hasValidGap: breachCount > 0 && checkSolventGap(cfEq50, eq50)
+          };
+        }
+        return res;
+      }
+
+      // SVG Helper
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      function el(tag, attrs = {}, text = null) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, String(v));
+        }
+        if (text !== null) node.textContent = text;
+        return node;
+      }
+
+      function buildPolylinePath(arr, xFn, yFn) {
+        let d = "";
+        for (let m = 0; m <= MONTHS; m++) {
+          const cmd = m === 0 ? "M" : "L";
+          d += `${cmd}${xFn(m).toFixed(2)},${yFn(arr[m]).toFixed(2)}`;
+        }
+        return d;
+      }
+
+      function buildBandPath(upper, lower, xFn, yFn) {
+        let d = "";
+        for (let m = 0; m <= MONTHS; m++) {
+          const cmd = m === 0 ? "M" : "L";
+          d += `${cmd}${xFn(m).toFixed(2)},${yFn(upper[m]).toFixed(2)}`;
+        }
+        for (let m = MONTHS; m >= 0; m--) {
+          d += `L${xFn(m).toFixed(2)},${yFn(lower[m]).toFixed(2)}`;
+        }
+        return d + "Z";
+      }
+
+      function resolveLabelCollisions(items, minGap = 16, minY = 14, maxY = 260) {
+        items.sort((a, b) => a.y - b.y);
+        for (let i = 1; i < items.length; i++) {
+          if (items[i].y - items[i - 1].y < minGap) {
+            items[i].y = items[i - 1].y + minGap;
+          }
+        }
+        if (items.length > 0 && items[items.length - 1].y > maxY) {
+          items[items.length - 1].y = maxY;
+          for (let i = items.length - 2; i >= 0; i--) {
+            if (items[i + 1].y - items[i].y < minGap) {
+              items[i].y = items[i + 1].y - minGap;
+            }
+          }
+        }
+        for (const it of items) {
+          if (it.y < minY) it.y = minY;
+        }
+        return items;
+      }
+
+      let chart1Geom = null;
+      let chart2Geom = null;
+
+      function renderChart1(results) {
+        const svg = document.getElementById("chart-ltv");
+        svg.innerHTML = "";
+
+        const W = 920, H = 300;
+        const pad = { top: 44, right: 122, bottom: 30, left: 60 };
+        const pw = W - pad.left - pad.right;
+        const ph = H - pad.top - pad.bottom;
+
+        // Compute Y max cleanly (allows severe shocks >100% without clipping)
+        let maxLTV = 0.90;
+        for (const s of STRAT_KEYS) {
+          const series = results[s].mode === "montecarlo" ? results[s].bands.ltv90 : results[s].actual.ltv;
+          for (let m = 0; m <= MONTHS; m++) {
+            if (series[m] > maxLTV) maxLTV = series[m];
+          }
+          for (const br of results[s].actual.breaches) {
+            if (br.ltvBefore > maxLTV) maxLTV = br.ltvBefore;
+          }
+        }
+        const yMax = Math.min(1.60, Math.max(0.95, Math.ceil(maxLTV * 10) / 10 + 0.05));
+
+        const xFn = (m) => pad.left + (m / MONTHS) * pw;
+        const yFn = (v) => pad.top + ph - (Math.max(0, Math.min(yMax, v)) / yMax) * ph;
+
+        chart1Geom = { pad, pw, ph, xFn, yFn, W, H };
+
+        // Horizontal gridlines every 20%
+        for (let t = 0; t <= yMax + 0.001; t += 0.20) {
+          if (Math.abs(t - HARD_LTV_CAP) < 0.001) continue;
+          const y = yFn(t);
+          svg.appendChild(el("line", {
+            x1: pad.left, y1: y, x2: pad.left + pw, y2: y,
+            stroke: t === 0 ? "#B8B0A2" : "#E6E0D6",
+            "stroke-width": 1
+          }));
+          svg.appendChild(el("text", {
+            x: pad.left - 8, y: y + 4,
+            "text-anchor": "end",
+            class: "axis-text"
+          }, `${Math.round(t * 100)}%`));
+        }
+
+        // X-axis year ticks
+        for (let yr = 0; yr <= 10; yr += 2) {
+          const m = yr * 12;
+          const x = xFn(m);
+          svg.appendChild(el("line", {
+            x1: x, y1: pad.top + ph, x2: x, y2: pad.top + ph + 5,
+            stroke: "#B8B0A2", "stroke-width": 1
+          }));
+          svg.appendChild(el("text", {
+            x: x, y: pad.top + ph + 20,
+            "text-anchor": "middle",
+            class: "axis-text"
+          }, `Yr ${yr}`));
+        }
+
+        // 80% LTV Hard Cap Threshold Line (Vermilion) — label on left axis
+        const yCap = yFn(HARD_LTV_CAP);
+        svg.appendChild(el("line", {
+          x1: pad.left, y1: yCap, x2: pad.left + pw, y2: yCap,
+          stroke: "#B8332A", "stroke-width": 1.4, "stroke-dasharray": "5 3"
+        }));
+        svg.appendChild(el("text", {
+          x: pad.left - 8, y: yCap + 4,
+          "text-anchor": "end",
+          class: "cap-label"
+        }, "80% CAP"));
+
+        // Monte Carlo 10th-90th percentile bands
+        if (state.mode === "montecarlo") {
+          for (const s of STRAT_KEYS) {
+            const isSel = s === state.selectedStrat;
+            const b = results[s].bands;
+            const col = STRAT_META[s].color;
+            svg.appendChild(el("path", {
+              d: buildBandPath(b.ltv90, b.ltv10, xFn, yFn),
+              fill: col,
+              "fill-opacity": isSel ? "0.10" : "0.035",
+              stroke: isSel ? col : "none",
+              "stroke-opacity": isSel ? "0.28" : "0",
+              "stroke-width": 0.8,
+              "stroke-dasharray": "2 2"
+            }));
+          }
+        }
+
+        // Draw series lines
+        const endLabels = [];
+        const breachCallouts = [];
+        for (const s of STRAT_KEYS) {
+          const d = results[s];
+          const col = STRAT_META[s].color;
+          const ltvArr = d.actual.ltv;
+          const breachByMonth = new Map(d.actual.breaches.map(b => [b.month, b]));
+          let ltvPath = "";
+          for (let m = 0; m <= MONTHS; m++) {
+            const cmd = m === 0 ? "M" : "L";
+            const br = breachByMonth.get(m);
+            if (br) {
+              ltvPath += `${cmd}${xFn(m).toFixed(2)},${yFn(br.ltvBefore).toFixed(2)}`;
+              ltvPath += `L${xFn(m).toFixed(2)},${yFn(ltvArr[m]).toFixed(2)}`;
+            } else {
+              ltvPath += `${cmd}${xFn(m).toFixed(2)},${yFn(ltvArr[m]).toFixed(2)}`;
+            }
+          }
+
+          svg.appendChild(el("path", {
+            d: ltvPath,
+            fill: "none",
+            stroke: col,
+            "stroke-width": s === state.selectedStrat ? 2.2 : 1.7
+          }));
+
+          // Forced liquidation markers
+          if (d.actual.breaches.length > 0) {
+            for (const br of d.actual.breaches) {
+              const bx = xFn(br.month);
+              const byBefore = yFn(br.ltvBefore);
+              const byAfter = yFn(br.ltvAfter);
+
+              svg.appendChild(el("line", {
+                x1: bx, y1: byBefore, x2: bx, y2: byAfter,
+                stroke: "#B8332A", "stroke-width": 1.2, "stroke-dasharray": "2 2"
+              }));
+              svg.appendChild(el("circle", {
+                cx: bx, cy: byBefore, r: 4,
+                fill: "#FAF8F5", stroke: "#B8332A", "stroke-width": 1.9
+              }));
+            }
+
+            const first = d.actual.breaches[0];
+            const n = d.actual.breaches.length;
+            const spanTxt = n > 1 ? ` (${n}×)` : "";
+            const totalFriction = d.actual.forcedTax + d.actual.forcedSlip;
+            breachCallouts.push({
+              bx: xFn(first.month),
+              by: yFn(first.ltvBefore),
+              text: `${STRAT_META[s].short} M${first.month}${spanTxt}: ${fmtMoney(d.actual.forcedLiqVol)} sold (−${fmtMoney(totalFriction)} tax/slip)`
+            });
+          }
+
+          // In Monte Carlo, mark median first breach if breachRate >= 5%
+          if (state.mode === "montecarlo" && d.breachRate >= 0.05 && d.medBreachMonth !== null) {
+            const bx = xFn(d.medBreachMonth);
+            svg.appendChild(el("circle", {
+              cx: bx, cy: yFn(HARD_LTV_CAP), r: 4,
+              fill: "#FAF8F5", stroke: "#B8332A", "stroke-width": 1.8
+            }));
+          }
+
+          const endVal = ltvArr[MONTHS];
+          const suffix = state.mode === "montecarlo" && d.breachRate > 0
+            ? ` (${Math.round(d.breachRate * 100)}% call)`
+            : "";
+          endLabels.push({
+            s,
+            y: yFn(endVal) + 4,
+            color: col,
+            text: `${STRAT_META[s].short} ${fmtPct(endVal)}${suffix}`
+          });
+        }
+
+        // Render de-clustered breach callouts above plot with direction-aware leader lines
+        breachCallouts.sort((a, b) => a.bx - b.bx);
+        const midX = pad.left + pw * 0.58;
+        for (let i = 0; i < breachCallouts.length; i++) {
+          const c = breachCallouts[i];
+          const labelY = 13 + i * 15;
+          const placeLeft = c.bx > midX;
+          const textX = placeLeft ? c.bx - 6 : c.bx + 6;
+          const lineY = labelY + 2;
+
+          svg.appendChild(el("line", {
+            x1: c.bx, y1: c.by - 4, x2: c.bx, y2: lineY,
+            stroke: "#B8332A", "stroke-width": 0.9, "stroke-opacity": "0.7"
+          }));
+          svg.appendChild(el("line", {
+            x1: c.bx, y1: lineY, x2: placeLeft ? textX + 2 : textX - 2, y2: lineY,
+            stroke: "#B8332A", "stroke-width": 0.9, "stroke-opacity": "0.7"
+          }));
+          svg.appendChild(el("text", {
+            x: textX, y: labelY,
+            "text-anchor": placeLeft ? "end" : "start",
+            class: "breach-callout"
+          }, c.text));
+        }
+
+        resolveLabelCollisions(endLabels, 16, pad.top + 10, pad.top + ph - 4);
+        for (const lbl of endLabels) {
+          svg.appendChild(el("text", {
+            x: pad.left + pw + 8,
+            y: lbl.y,
+            fill: lbl.color,
+            class: "series-label"
+          }, lbl.text));
+        }
+
+        // Crosshair group
+        svg.appendChild(el("line", {
+          id: "ch1-line",
+          x1: 0, y1: pad.top, x2: 0, y2: pad.top + ph,
+          stroke: "#141413", "stroke-width": 1, "stroke-dasharray": "3 3",
+          visibility: "hidden"
+        }));
+
+        for (const s of STRAT_KEYS) {
+          svg.appendChild(el("circle", {
+            id: `ch1-dot-${s}`,
+            cx: 0, cy: 0, r: 3.5,
+            fill: STRAT_META[s].color,
+            stroke: "#FAF8F5", "stroke-width": 1.5,
+            visibility: "hidden"
+          }));
+        }
+
+        const overlay = el("rect", {
+          x: pad.left, y: pad.top, width: pw, height: ph,
+          fill: "transparent", cursor: "crosshair"
+        });
+        overlay.addEventListener("mousemove", (e) => handleHover(e, svg, chart1Geom));
+        overlay.addEventListener("mouseleave", clearHover);
+        svg.appendChild(overlay);
+      }
+
+      function renderChart2(results) {
+        const svg = document.getElementById("chart-eq");
+        svg.innerHTML = "";
+
+        const W = 920, H = 280;
+        const pad = { top: 24, right: 136, bottom: 30, left: 60 };
+        const pw = W - pad.left - pad.right;
+        const ph = H - pad.top - pad.bottom;
+
+        const strat = state.selectedStrat;
+        const col = STRAT_META[strat].color;
+        const data = results[strat];
+        const eqArr = data.actual.netEq;
+        const debtArr = data.actual.debt;
+        const cfEqArr = data.hasValidGap ? data.counterfactual.netEq : null;
+
+        let yMax = state.gross * 1.1;
+        let yMin = 0;
+        const checkArr = (arr) => {
+          if (!arr) return;
+          for (let m = 0; m <= MONTHS; m++) {
+            if (arr[m] > yMax) yMax = arr[m];
+            if (arr[m] < yMin) yMin = arr[m];
+          }
+        };
+        checkArr(eqArr);
+        checkArr(debtArr);
+        checkArr(cfEqArr);
+        if (data.mode === "montecarlo") {
+          checkArr(data.bands.eq90);
+          checkArr(data.bands.eq10);
+          checkArr(data.bands.debt90);
+        }
+
+        const span = Math.max(state.gross * 0.1, yMax - yMin, 1e4);
+        const rawStep = span / 4;
+        const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+        const norm = rawStep / mag;
+        const niceNorm = norm <= 1.5 ? 1 : norm <= 3 ? 2 : norm <= 7 ? 5 : 10;
+        const step = niceNorm * mag;
+        const tickMin = Math.floor(yMin / step) * step;
+        const tickMax = Math.ceil(yMax / step) * step;
+
+        const xFn = (m) => pad.left + (m / MONTHS) * pw;
+        const yFn = (v) => pad.top + ph - ((v - tickMin) / (tickMax - tickMin)) * ph;
+
+        chart2Geom = { pad, pw, ph, xFn, yFn, W, H };
+
+        // Hatched SVG pattern for Permanent Equity Gap
+        const defs = el("defs");
+        const pat = el("pattern", {
+          id: "gap-hatch",
+          width: 6, height: 6,
+          patternUnits: "userSpaceOnUse",
+          patternTransform: "rotate(45)"
+        });
+        pat.appendChild(el("line", {
+          x1: 0, y1: 0, x2: 0, y2: 6,
+          stroke: "#B8332A", "stroke-width": 1.1, "stroke-opacity": "0.35"
+        }));
+        defs.appendChild(pat);
+        svg.appendChild(defs);
+
+        // Gridlines
+        for (let t = tickMin; t <= tickMax + step * 0.01; t += step) {
+          const y = yFn(t);
+          svg.appendChild(el("line", {
+            x1: pad.left, y1: y, x2: pad.left + pw, y2: y,
+            stroke: Math.abs(t) < 1 ? "#B8B0A2" : "#E6E0D6",
+            "stroke-width": 1
+          }));
+          svg.appendChild(el("text", {
+            x: pad.left - 8, y: y + 4,
+            "text-anchor": "end",
+            class: "axis-text"
+          }, fmtMoney(t, 0)));
+        }
+
+        // X-axis year ticks
+        for (let yr = 0; yr <= 10; yr += 2) {
+          const m = yr * 12;
+          const x = xFn(m);
+          svg.appendChild(el("line", {
+            x1: x, y1: pad.top + ph, x2: x, y2: pad.top + ph + 5,
+            stroke: "#B8B0A2", "stroke-width": 1
+          }));
+          svg.appendChild(el("text", {
+            x: x, y: pad.top + ph + 20,
+            "text-anchor": "middle",
+            class: "axis-text"
+          }, `Yr ${yr}`));
+        }
+
+        // Monte Carlo P10-P90 bands
+        if (data.mode === "montecarlo") {
+          svg.appendChild(el("path", {
+            d: buildBandPath(data.bands.eq90, data.bands.eq10, xFn, yFn),
+            fill: col, "fill-opacity": "0.10",
+            stroke: col, "stroke-opacity": "0.25", "stroke-width": 0.8, "stroke-dasharray": "2 2"
+          }));
+          svg.appendChild(el("path", {
+            d: buildBandPath(data.bands.debt90, data.bands.debt10, xFn, yFn),
+            fill: "#7A6F62", "fill-opacity": "0.08",
+            stroke: "none"
+          }));
+        }
+
+        // Permanent Equity Gap Shading & Uncalled Counterfactual line
+        if (cfEqArr) {
+          svg.appendChild(el("path", {
+            d: buildBandPath(cfEqArr, eqArr, xFn, yFn),
+            fill: "url(#gap-hatch)",
+            stroke: "none"
+          }));
+          svg.appendChild(el("path", {
+            d: buildPolylinePath(cfEqArr, xFn, yFn),
+            fill: "none",
+            stroke: "#B8332A", "stroke-width": 1.2, "stroke-dasharray": "3 3", "stroke-opacity": "0.75"
+          }));
+        }
+
+        // Margin Debt curve
+        svg.appendChild(el("path", {
+          d: buildPolylinePath(debtArr, xFn, yFn),
+          fill: "none",
+          stroke: "#7A6F62",
+          "stroke-width": 1.8,
+          "stroke-dasharray": "6 4"
+        }));
+
+        // Net Equity curve
+        svg.appendChild(el("path", {
+          d: buildPolylinePath(eqArr, xFn, yFn),
+          fill: "none",
+          stroke: col,
+          "stroke-width": 2.2
+        }));
+
+        // Breach marker(s) & instantaneous friction callout
+        if (data.actual.breaches.length > 0) {
+          const br = data.actual.breaches[0];
+          const bx = xFn(br.month);
+          const placeLeft = bx > pad.left + pw * 0.58;
+          svg.appendChild(el("line", {
+            x1: bx, y1: pad.top, x2: bx, y2: pad.top + ph,
+            stroke: "#B8332A", "stroke-width": 1, "stroke-dasharray": "2 3", "stroke-opacity": "0.7"
+          }));
+          svg.appendChild(el("circle", {
+            cx: bx, cy: yFn(eqArr[br.month]), r: 4,
+            fill: "#FAF8F5", stroke: "#B8332A", "stroke-width": 2
+          }));
+          svg.appendChild(el("circle", {
+            cx: bx, cy: yFn(debtArr[br.month]), r: 4,
+            fill: "#FAF8F5", stroke: "#B8332A", "stroke-width": 2
+          }));
+          const totalFriction = data.actual.forcedTax + data.actual.forcedSlip;
+          svg.appendChild(el("text", {
+            x: placeLeft ? bx - 6 : bx + 6,
+            y: pad.top - 6,
+            "text-anchor": placeLeft ? "end" : "start",
+            class: "breach-callout"
+          }, `M${br.month} Call · −${fmtMoney(totalFriction)} tax+slip · Max DD ${fmtPct(data.actual.maxEqDD)}`));
+        }
+
+        // End-of-line labels
+        const endLabels = [
+          { y: yFn(eqArr[MONTHS]) + 4, color: col, text: `Net Eq ${fmtMoney(eqArr[MONTHS])}` },
+          { y: yFn(debtArr[MONTHS]) + 4, color: "#7A6F62", text: `Debt ${fmtMoney(debtArr[MONTHS])}` }
+        ];
+        if (cfEqArr) {
+          const gap = eqArr[MONTHS] - cfEqArr[MONTHS];
+          endLabels.push({
+            y: yFn(cfEqArr[MONTHS]) + 4,
+            color: "#B8332A",
+            text: `No-Call ${fmtMoney(cfEqArr[MONTHS])} (${fmtMoney(gap)})`
+          });
+        }
+
+        resolveLabelCollisions(endLabels, 16, pad.top + 10, pad.top + ph - 4);
+        for (const lbl of endLabels) {
+          svg.appendChild(el("text", {
+            x: pad.left + pw + 8,
+            y: lbl.y,
+            fill: lbl.color,
+            class: "series-label"
+          }, lbl.text));
+        }
+
+        // Crosshair elements
+        svg.appendChild(el("line", {
+          id: "ch2-line",
+          x1: 0, y1: pad.top, x2: 0, y2: pad.top + ph,
+          stroke: "#141413", "stroke-width": 1, "stroke-dasharray": "3 3",
+          visibility: "hidden"
+        }));
+        svg.appendChild(el("circle", {
+          id: "ch2-dot-eq",
+          cx: 0, cy: 0, r: 3.5,
+          fill: col, stroke: "#FAF8F5", "stroke-width": 1.5,
+          visibility: "hidden"
+        }));
+        svg.appendChild(el("circle", {
+          id: "ch2-dot-debt",
+          cx: 0, cy: 0, r: 3.5,
+          fill: "#7A6F62", stroke: "#FAF8F5", "stroke-width": 1.5,
+          visibility: "hidden"
+        }));
+
+        const overlay = el("rect", {
+          x: pad.left, y: pad.top, width: pw, height: ph,
+          fill: "transparent", cursor: "crosshair"
+        });
+        overlay.addEventListener("mousemove", (e) => handleHover(e, svg, chart2Geom));
+        overlay.addEventListener("mouseleave", clearHover);
+        svg.appendChild(overlay);
+      }
+
+      // Synchronized Crosshair across both charts
+      function handleHover(e, svg, geom) {
+        const rect = svg.getBoundingClientRect();
+        const scaleX = geom.W / rect.width;
+        const svgX = (e.clientX - rect.left) * scaleX;
+        const frac = (svgX - geom.pad.left) / geom.pw;
+        const m = Math.max(0, Math.min(MONTHS, Math.round(frac * MONTHS)));
+        state.hoverMonth = m;
+        updateCrosshairs(m);
+      }
+
+      function clearHover() {
+        state.hoverMonth = null;
+        updateCrosshairs(null);
+      }
+
+      function updateCrosshairs(m) {
+        if (!currentResults) return;
+        const ch1 = document.getElementById("ch1-line");
+        const ch2 = document.getElementById("ch2-line");
+        const rLtv = document.getElementById("readout-ltv");
+        const rEq = document.getElementById("readout-eq");
+
+        if (m === null) {
+          if (ch1) ch1.setAttribute("visibility", "hidden");
+          if (ch2) ch2.setAttribute("visibility", "hidden");
+          for (const s of STRAT_KEYS) {
+            const d = document.getElementById(`ch1-dot-${s}`);
+            if (d) d.setAttribute("visibility", "hidden");
+          }
+          const de = document.getElementById("ch2-dot-eq");
+          const dd = document.getElementById("ch2-dot-debt");
+          if (de) de.setAttribute("visibility", "hidden");
+          if (dd) dd.setAttribute("visibility", "hidden");
+
+          rLtv.textContent = "Hover chart for monthly LTV readout";
+          rEq.textContent = "Hover chart for monthly dollar readout";
+          return;
+        }
+
+        if (chart1Geom && ch1) {
+          const x1 = chart1Geom.xFn(m);
+          ch1.setAttribute("x1", x1);
+          ch1.setAttribute("x2", x1);
+          ch1.setAttribute("visibility", "visible");
+          for (const s of STRAT_KEYS) {
+            const dot = document.getElementById(`ch1-dot-${s}`);
+            if (dot) {
+              dot.setAttribute("cx", x1);
+              dot.setAttribute("cy", chart1Geom.yFn(currentResults[s].actual.ltv[m]));
+              dot.setAttribute("visibility", "visible");
+            }
+          }
+        }
+
+        const strat = state.selectedStrat;
+        const dStrat = currentResults[strat];
+        if (chart2Geom && ch2) {
+          const x2 = chart2Geom.xFn(m);
+          ch2.setAttribute("x1", x2);
+          ch2.setAttribute("x2", x2);
+          ch2.setAttribute("visibility", "visible");
+          const de = document.getElementById("ch2-dot-eq");
+          const dd = document.getElementById("ch2-dot-debt");
+          if (de) {
+            de.setAttribute("cx", x2);
+            de.setAttribute("cy", chart2Geom.yFn(dStrat.actual.netEq[m]));
+            de.setAttribute("visibility", "visible");
+          }
+          if (dd) {
+            dd.setAttribute("cx", x2);
+            dd.setAttribute("cy", chart2Geom.yFn(dStrat.actual.debt[m]));
+            dd.setAttribute("visibility", "visible");
+          }
+        }
+
+        const yrStr = `Yr ${(m / 12).toFixed(1)} (M${m})`;
+        const ltvParts = STRAT_KEYS.map(s => {
+          const val = currentResults[s].actual.ltv[m];
+          const br = currentResults[s].actual.breaches.find(b => b.month === m);
+          if (br) {
+            return `${STRAT_META[s].short} <strong class="val-breach">${fmtPct(br.ltvBefore)} → ${fmtPct(val)}</strong>`;
+          }
+          return `${STRAT_META[s].short} <strong>${fmtPct(val)}</strong>`;
+        }).join(" · ");
+        rLtv.innerHTML = `<strong>${yrStr}</strong> · ${ltvParts}`;
+
+        const eqVal = dStrat.actual.netEq[m];
+        const debtVal = dStrat.actual.debt[m];
+        const bufVal = dStrat.actual.buf[m];
+        let eqHtml = `<strong>${yrStr}</strong> · ${STRAT_META[strat].short}: Net Eq <strong>${fmtMoney(eqVal)}</strong> · Debt <strong>${fmtMoney(debtVal)}</strong> · Buffer <strong>${fmtPct(bufVal)}</strong>`;
+        if (dStrat.hasValidGap && (dStrat.counterfactual.netEq[m] - eqVal) > 1e4) {
+          eqHtml += ` · <span class="val-breach">Gap ${fmtMoney(eqVal - dStrat.counterfactual.netEq[m])}</span>`;
+        }
+        rEq.innerHTML = eqHtml;
+      }
+
+      function renderSummaryTable(results) {
+        const tbody = document.getElementById("summary-tbody");
+        tbody.innerHTML = "";
+
+        for (const s of STRAT_KEYS) {
+          const d = results[s];
+          const a = d.actual;
+          const isActive = s === state.selectedStrat;
+          const tr = document.createElement("tr");
+          if (isActive) tr.classList.add("active-row");
+          tr.addEventListener("click", () => selectStrategy(s));
+
+          // 1. Strategy
+          const tdName = document.createElement("td");
+          tdName.innerHTML = `<span class="strat-dot" style="background:${STRAT_META[s].color};"></span>${STRAT_META[s].name}`;
+          tr.appendChild(tdName);
+
+          // 2. Ending Net Worth
+          const tdEq = document.createElement("td");
+          let eqSub = "";
+          if (d.mode === "montecarlo") {
+            eqSub = `<span class="cell-sub">P10 ${fmtMoney(a.endNetWorth10)} – P90 ${fmtMoney(a.endNetWorth90)}</span>`;
+          } else if (d.hasValidGap) {
+            eqSub = `<span class="cell-sub cell-breach">${fmtMoney(a.endNetWorth - d.counterfactual.netEq[MONTHS])} permanent gap</span>`;
+          } else {
+            eqSub = `<span class="cell-sub">Max Eq DD ${fmtPct(a.maxEqDD)}</span>`;
+          }
+          tdEq.innerHTML = `${fmtMoney(a.endNetWorth)}${eqSub}`;
+          tr.appendChild(tdEq);
+
+          // 3. Margin-Call Cushion (%)
+          const tdBuf = document.createElement("td");
+          const minStr = (d.mode !== "montecarlo" && a.breaches.length > 0)
+            ? `<span class="cell-breach">0.0% (M${a.breaches[0].month} · ${a.breaches.length}× Call)</span>`
+            : `${fmtPct(a.minBuffer)} min`;
+          const endStr = (d.mode !== "montecarlo" && a.breaches.length > 0)
+            ? `<span class="cell-sub cell-breach">Peak-trough Eq ${fmtPct(a.maxEqDD)}</span>`
+            : `<span class="cell-sub">${a.debt[MONTHS] < 1 ? "Debt-free at M120" : `${fmtPct(a.endBuffer)} at M120`}</span>`;
+          tdBuf.innerHTML = `${minStr}${endStr}`;
+          tr.appendChild(tdBuf);
+
+          // 4. Months to Target LTV
+          const tdMtt = document.createElement("td");
+          tdMtt.innerHTML = a.monthsToTarget === null
+            ? `<span style="color:var(--ink-muted);">Never (&gt;120)</span>`
+            : `${a.monthsToTarget} mo<span class="cell-sub">Yr ${(a.monthsToTarget / 12).toFixed(1)}</span>`;
+          tr.appendChild(tdMtt);
+
+          // 5. Forced Liquidation Volume ($)
+          const tdLiq = document.createElement("td");
+          if (d.mode === "montecarlo") {
+            const ratePct = Math.round(d.breachRate * 100);
+            tdLiq.innerHTML = d.breachRate > 0
+              ? `<span class="cell-breach">${fmtMoney(d.condMedLiqVol)} cond. med</span><span class="cell-sub">${ratePct}% call · P90 ${fmtMoney(a.forcedLiqVol90)}</span>`
+              : `$0<span class="cell-sub">0% call rate</span>`;
+          } else {
+            const pctSold = Math.round((a.forcedLiqVol / state.gross) * 100);
+            tdLiq.innerHTML = a.forcedLiqVol > 0
+              ? `<span class="cell-breach">${fmtMoney(a.forcedLiqVol)} (${pctSold}% port.)</span><span class="cell-sub cell-breach">Tax ${fmtMoney(a.forcedTax)} · Slip ${fmtMoney(a.forcedSlip)}</span>`
+              : `$0<span class="cell-sub">${a.trimTax > 0 ? `Trim tax ${fmtMoney(a.trimTax)}` : "No forced sale"}</span>`;
+          }
+          tr.appendChild(tdLiq);
+
+          // 6. Cumulative Margin Interest Paid
+          const tdInt = document.createElement("td");
+          tdInt.innerHTML = `${fmtMoney(a.cumInterest)}`;
+          tr.appendChild(tdInt);
+
+          tbody.appendChild(tr);
+        }
+      }
+
+      function renderKPIs(results) {
+        const gross = state.gross;
+        const debt = gross * state.initLTV;
+        const netEq = gross - debt;
+        const eqV = gross * state.eqAlloc;
+        const bondV = gross - eqV;
+
+        document.getElementById("kpi-gross").textContent = fmtMoney(gross);
+        document.getElementById("kpi-alloc").textContent =
+          `${Math.round(state.eqAlloc * 100)}% Eq (${fmtMoney(eqV)}) · ${Math.round((1 - state.eqAlloc) * 100)}% Bond (${fmtMoney(bondV)})`;
+
+        document.getElementById("kpi-debt").innerHTML =
+          `${fmtMoney(debt)} <span style="color: var(--ink-muted); font-weight: 400;">/ ${fmtMoney(netEq)}</span>`;
+        document.getElementById("kpi-ltv-sub").textContent =
+          `${fmtPct(state.initLTV)} Initial LTV · 80.0% Hard Cap`;
+
+        const initBuf = state.initLTV > 0 ? (debt / HARD_LTV_CAP - gross) / gross : -1.0;
+        const staticRes = results.static;
+        const bufEl = document.getElementById("kpi-buffer");
+        const bufSubEl = document.getElementById("kpi-buffer-sub");
+        const penEl = document.getElementById("kpi-penalty");
+        const penSubEl = document.getElementById("kpi-penalty-sub");
+
+        bufEl.textContent = state.initLTV >= HARD_LTV_CAP ? "0.0% (BREACH)" : fmtPct(initBuf);
+
+        if (state.mode === "montecarlo") {
+          const hit = staticRes.breachRate > 0;
+          bufEl.classList.toggle("breach", hit);
+          bufSubEl.classList.toggle("breach", hit);
+          bufSubEl.textContent = `Static call rate: ${Math.round(staticRes.breachRate * 100)}% · Med min: ${fmtPct(staticRes.actual.minBuffer)}`;
+
+          penEl.classList.toggle("breach", hit);
+          penSubEl.classList.toggle("breach", hit);
+          if (hit) {
+            penEl.textContent = `${Math.round(staticRes.breachRate * 100)}% Call Rate`;
+            penSubEl.textContent = `Cond. sale ${fmtMoney(staticRes.condMedLiqVol)} · P10 Eq ${fmtMoney(staticRes.actual.endNetWorth10)}`;
+          } else {
+            penEl.textContent = "$0";
+            penSubEl.textContent = `0% call rate · Med Eq DD ${fmtPct(staticRes.actual.maxEqDD)}`;
+          }
+        } else {
+          const breaches = staticRes.actual.breaches;
+          if (breaches.length > 0) {
+            bufEl.classList.add("breach");
+            bufSubEl.classList.add("breach");
+            const spanTxt = breaches.length > 1 ? ` (${breaches.length}× calls)` : "";
+            bufSubEl.textContent = `Static breaches 80% at M${breaches[0].month}${spanTxt}`;
+
+            const totalFriction = staticRes.actual.forcedTax + staticRes.actual.forcedSlip;
+            penEl.classList.add("breach");
+            penSubEl.classList.add("breach");
+            if (staticRes.hasValidGap) {
+              const gap = staticRes.actual.endNetWorth - staticRes.counterfactual.netEq[MONTHS];
+              penEl.textContent = `${fmtMoney(gap)} Gap`;
+            } else {
+              penEl.textContent = `${fmtPct(staticRes.actual.maxEqDD)} Eq DD`;
+            }
+            penSubEl.textContent = `Sold ${fmtMoney(staticRes.actual.forcedLiqVol)} · Tax+Slip ${fmtMoney(totalFriction)}`;
+          } else {
+            bufEl.classList.remove("breach");
+            bufSubEl.classList.remove("breach");
+            bufSubEl.textContent = `Tightest Static buffer: ${fmtPct(staticRes.actual.minBuffer)}`;
+
+            penEl.classList.remove("breach");
+            penSubEl.classList.remove("breach");
+            penEl.textContent = "$0";
+            penSubEl.textContent = `No forced sale · Max Eq DD ${fmtPct(staticRes.actual.maxEqDD)}`;
+          }
+        }
+
+        document.getElementById("sub-eq-val").textContent = `${fmtMoney(eqV, 2)} Equity`;
+        document.getElementById("sub-bond-val").textContent = `${Math.round((1 - state.eqAlloc) * 100)}% (${fmtMoney(bondV, 2)}) Bond`;
+      }
+
+      function updateAll() {
+        currentResults = runSimulation();
+        renderKPIs(currentResults);
+        renderChart1(currentResults);
+        renderChart2(currentResults);
+        renderSummaryTable(currentResults);
+        if (state.hoverMonth !== null) {
+          updateCrosshairs(state.hoverMonth);
+        }
+      }
+
+      function selectStrategy(strat) {
+        state.selectedStrat = strat;
+        document.querySelectorAll('.strategy-tabs button').forEach(btn => {
+          btn.setAttribute("aria-selected", btn.dataset.strat === strat ? "true" : "false");
+        });
+        if (currentResults) {
+          renderChart1(currentResults);
+          renderChart2(currentResults);
+          renderSummaryTable(currentResults);
+          if (state.hoverMonth !== null) updateCrosshairs(state.hoverMonth);
+        }
+      }
+
+      function bindPair(numId, rngId, stateKey, scale = 1, minVal = -Infinity, maxVal = Infinity) {
+        const numEl = document.getElementById(numId);
+        const rngEl = rngId ? document.getElementById(rngId) : null;
+
+        numEl.addEventListener("input", () => {
+          let raw = parseFloat(numEl.value);
+          if (Number.isNaN(raw)) return;
+          if (scale < 0) raw = Math.abs(raw);
+          const clamped = Math.max(minVal, Math.min(maxVal, raw));
+          state[stateKey] = clamped * scale;
+          if (rngEl) {
+            rngEl.value = Math.max(parseFloat(rngEl.min), Math.min(parseFloat(rngEl.max), clamped));
+          }
+          updateAll();
+        });
+
+        numEl.addEventListener("blur", () => {
+          let raw = parseFloat(numEl.value);
+          if (!Number.isNaN(raw) && scale < 0) raw = Math.abs(raw);
+          const clamped = Number.isNaN(raw)
+            ? state[stateKey] / scale
+            : Math.max(minVal, Math.min(maxVal, raw));
+          numEl.value = clamped;
+          state[stateKey] = clamped * scale;
+          updateAll();
+        });
+
+        if (rngEl) {
+          rngEl.addEventListener("input", () => {
+            const val = parseFloat(rngEl.value);
+            numEl.value = val;
+            state[stateKey] = val * scale;
+            updateAll();
+          });
+        }
+      }
+
+      bindPair("num-gross", "rng-gross", "gross", 1, 100000, 1e11);
+      bindPair("num-ltv", "rng-ltv", "initLTV", 0.01, 0, 78);
+      bindPair("num-eq-alloc", "rng-eq-alloc", "eqAlloc", 0.01, 0, 100);
+      bindPair("num-maint", "rng-maint", "maintLTV", 0.01, 30, 75);
+      bindPair("num-rate", "rng-rate", "marginRate", 0.01, 0, 25);
+      bindPair("num-eq-ret", "rng-eq-ret", "eqRet", 0.01, -10, 30);
+      bindPair("num-eq-div", "rng-eq-div", "eqDiv", 0.01, 0, 15);
+      bindPair("num-bond-yield", "rng-bond-yield", "bondYield", 0.01, 0, 20);
+      bindPair("num-paydown", "rng-paydown", "monthlyPaydown", 1, 0, 1e8);
+      bindPair("num-target-ltv", "rng-target-ltv", "targetLTV", 0.01, 0, 75);
+      bindPair("num-trim", "rng-trim", "accelTrim", 0.01, 0, 60);
+      bindPair("num-tax", "rng-tax", "taxRate", 0.01, 0, 60);
+      bindPair("num-basis", "rng-basis", "costBasisPct", 0.01, 0, 100);
+      bindPair("num-slip", "rng-slip", "slippage", 0.01, 0, 15);
+      bindPair("in-shock", null, "shockPct", -0.01, 5, 90);
+      bindPair("in-vol-eq", null, "volEq", 0.01, 1, 60);
+      bindPair("in-vol-bond", null, "volBond", 0.01, 0, 30);
+
+      document.querySelectorAll('.segmented button').forEach(btn => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.mode;
+          state.mode = mode;
+          document.querySelectorAll('.segmented button').forEach(b => {
+            b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+          });
+          document.getElementById("wrap-shock").style.display = mode === "shock" ? "flex" : "none";
+          document.getElementById("wrap-vol-eq").style.display = mode === "montecarlo" ? "flex" : "none";
+          document.getElementById("wrap-vol-bond").style.display = mode === "montecarlo" ? "flex" : "none";
+          updateAll();
+        });
+      });
+
+      document.querySelectorAll('.strategy-tabs button').forEach(btn => {
+        btn.addEventListener("click", () => selectStrategy(btn.dataset.strat));
+      });
+
+      // Instant Hover Micro-Tooltips ([data-tip])
+      const tooltipEl = document.getElementById("tooltip");
+      let activeTipTarget = null;
+
+      function positionTooltip(target) {
+        const rect = target.getBoundingClientRect();
+        const tipRect = tooltipEl.getBoundingClientRect();
+        let top = rect.bottom + 8;
+        let left = rect.left;
+        if (left + tipRect.width > window.innerWidth - 14) {
+          left = window.innerWidth - tipRect.width - 14;
+        }
+        if (left < 12) left = 12;
+        if (top + tipRect.height > window.innerHeight - 14) {
+          top = rect.top - tipRect.height - 8;
+        }
+        tooltipEl.style.left = `${left}px`;
+        tooltipEl.style.top = `${top}px`;
+      }
+
+      document.addEventListener("mouseover", (e) => {
+        const target = e.target.closest("[data-tip]");
+        if (!target) return;
+        activeTipTarget = target;
+        tooltipEl.textContent = target.getAttribute("data-tip");
+        tooltipEl.classList.add("visible");
+        positionTooltip(target);
+      });
+
+      document.addEventListener("mouseout", (e) => {
+        if (!activeTipTarget) return;
+        const related = e.relatedTarget ? e.relatedTarget.closest("[data-tip]") : null;
+        if (related !== activeTipTarget) {
+          activeTipTarget = null;
+          tooltipEl.classList.remove("visible");
+        }
+      });
+
+      // Initial render
+      updateAll();
+    })();
+  </script>
+</body>
+</html>
