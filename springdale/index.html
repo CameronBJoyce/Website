@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Springdale Golf · Course Atlas & Tee Fit</title>
+<meta name="description" content="Explore all 18 holes at Springdale Golf in Canton, North Carolina. Match a tee to your carry and prepare a personal scorecard.">
+<meta name="theme-color" content="#123f33">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="mark.svg">
+<script defer src="course.js"></script><script defer src="lettering.js"></script><script defer src="book.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap mast">
+<a class="brand" href="#atlas"><img src="mark.svg" alt=""><span>Springdale<small>GOLF</small></span></a>
+<nav aria-label="Main"><a href="#atlas" data-page="atlas"><i data-icon="map"></i>Course Atlas</a><a href="#fit" data-page="fit"><i data-icon="tee"></i>Tee Fit</a><a href="#card" data-page="card"><i data-icon="card"></i>Scorecard</a></nav>
+<button class="profile" data-act="profile"><i data-icon="person"></i>My Game</button>
+</div></header>
+<div class="hero"><div class="wrap">
+<div class="eyebrow"><i data-icon="pin"></i>Canton, North Carolina</div>
+<h1 id="title">Course Atlas</h1>
+<div class="meta" id="meta"></div>
+</div></div>
+<main class="wrap" id="main"></main>
+<footer class="wrap"><div>Springdale Golf <span>·</span> Canton, NC</div><button data-act="about"><i data-icon="book"></i>Course history, sources & method</button></footer>
+<dialog id="modal"></dialog>
+</body></html>
